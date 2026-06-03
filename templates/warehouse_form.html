@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Склади та локації{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Склади / локації</h1>
+        <p class="crm-subtitle">Тут можна додати нові місця зберігання та переглянути, які вже є в системі.</p>
+      </div>
+      <div class="crm-actions">
+        <a class="button secondary" href="{{ url_for('inventory_stock') }}">Назад до залишків</a>
+      </div>
+    </div>
+
+    <div style="padding:18px; display:grid; gap:24px;">
+      <form method="post" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px; align-items:end;">
+        {% if editing_warehouse %}
+          <input type="hidden" name="warehouse_id" value="{{ editing_warehouse.id }}">
+        {% endif %}
+        <div>
+          <label>Назва складу*</label>
+          <input name="name" required value="{{ editing_warehouse.name if editing_warehouse else '' }}">
+        </div>
+        <div>
+          <label>Код</label>
+          <input name="code" value="{{ editing_warehouse.code or '' if editing_warehouse else '' }}">
+        </div>
+        <div>
+          <label>Адреса</label>
+          <input name="address" value="{{ editing_warehouse.address or '' if editing_warehouse else '' }}">
+        </div>
+        <div>
+          <label>Контакт</label>
+          <input name="contact" value="{{ editing_warehouse.contact or '' if editing_warehouse else '' }}">
+        </div>
+        <div>
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="is_active"{% if not editing_warehouse or editing_warehouse.is_active %} checked{% endif %}>
+            Активний
+          </label>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="button" type="submit">{{ 'Оновити склад' if editing_warehouse else 'Додати склад' }}</button>
+          {% if editing_warehouse %}
+            <a class="button secondary" href="{{ url_for('inventory_warehouses') }}">Скасувати</a>
+          {% endif %}
+        </div>
+      </form>
+      <p style="margin:0; color:#64748b;">Редагування доступне для адміністратора.</p>
+
+      <div>
+        <h2 style="margin:0 0 12px;">Наявні склади</h2>
+        {% if warehouses %}
+          <table style="width:100%; border-collapse:collapse;">
+            <thead>
+              <tr>
+                <th>Назва</th>
+                <th>Код</th>
+                <th>Адреса</th>
+                <th>Контакт</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for warehouse in warehouses %}
+                <tr>
+                  <td>{{ warehouse.name }}</td>
+                  <td>{{ warehouse.code or '-' }}</td>
+                  <td>{{ warehouse.address or '-' }}</td>
+                  <td>{{ warehouse.contact or '-' }}</td>
+                  <td>
+                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                      <span>{{ 'Активний' if warehouse.is_active else 'Неактивний' }}</span>
+                      <a class="button secondary" href="{{ url_for('inventory_warehouses', edit_id=warehouse.id) }}">Редагувати</a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">Склади ще не створені. Додайте перший, щоб почати працювати з локаціями.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

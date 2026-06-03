@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Авторизація{% endblock %}
+
+{% block content %}
+<div class="page page-center crm-page">
+
+  <div class="card"
+       style="
+         max-width:520px;
+         width:100%;
+         position:relative;
+         overflow:hidden;
+       ">
+
+    <div style="
+      position:absolute;
+      top:-120px;
+      right:-120px;
+      width:260px;
+      height:260px;
+      background:radial-gradient(circle, rgba(37,99,235,0.18), transparent 70%);
+      pointer-events:none;
+    "></div>
+
+    <div style="
+      position:absolute;
+      bottom:-140px;
+      left:-140px;
+      width:280px;
+      height:280px;
+      background:radial-gradient(circle, rgba(79,70,229,0.12), transparent 70%);
+      pointer-events:none;
+    "></div>
+
+    <div style="
+      position:relative;
+      z-index:2;
+    ">
+
+      <div style="
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        text-align:center;
+        margin-bottom:32px;
+      ">
+
+        <div style="
+          width:72px;
+          height:72px;
+          border-radius:24px;
+          background:linear-gradient(135deg,#2563eb,#4f46e5);
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          margin-bottom:22px;
+          box-shadow:0 20px 40px rgba(37,99,235,0.25);
+        ">
+
+          <svg width="34"
+               height="34"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="white"
+               stroke-width="2.2"
+               stroke-linecap="round"
+               stroke-linejoin="round">
+
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+
+          </svg>
+
+        </div>
+
+        <h1 style="
+          margin:0;
+          font-size:38px;
+          font-weight:800;
+          letter-spacing:-0.05em;
+          color:#0f172a;
+        ">
+          Увійти
+        </h1>
+
+        <div style="
+          margin-top:10px;
+          color:#64748b;
+          font-size:15px;
+          line-height:1.7;
+          max-width:340px;
+        ">
+          Авторизуйтесь для доступу до CRM системи та управління задачами
+        </div>
+
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alerts">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="post"
+            action="{{ url_for('login') }}">
+
+        <div style="
+          margin-bottom:22px;
+        ">
+
+          <label for="username"
+                 style="
+                   display:block;
+                   margin-bottom:10px;
+                   font-weight:600;
+                   color:#334155;
+                 ">
+            Логін
+          </label>
+
+          <input id="username"
+                 name="username"
+                 type="text"
+                 autocomplete="username"
+                 placeholder="Введіть логін"
+                 required
+                 style="
+                   height:58px;
+                   font-size:16px;
+                 ">
+
+        </div>
+
+        <div style="
+          margin-bottom:28px;
+        ">
+
+          <label for="password"
+                 style="
+                   display:block;
+                   margin-bottom:10px;
+                   font-weight:600;
+                   color:#334155;
+                 ">
+            Пароль
+          </label>
+
+          <input id="password"
+                 name="password"
+                 type="password"
+                 autocomplete="current-password"
+                 placeholder="Введіть пароль"
+                 required
+                 style="
+                   height:58px;
+                   font-size:16px;
+                 ">
+
+        </div>
+
+        <button type="submit"
+                class="button"
+                style="
+                  height:58px;
+                  font-size:16px;
+                  font-weight:700;
+                ">
+          Увійти в систему
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

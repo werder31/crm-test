@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Нова партія{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Додати партію: {{ product.name }}</h1>
+      </div>
+      <div class="crm-actions">
+        <a class="button secondary" href="{{ url_for('products_view', product_id=product.id) }}">Назад</a>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts" style="padding:0 18px 18px;">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post">
+      <div style="padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label>Номер серії (lot)</label>
+          <input name="lot_number" required>
+        </div>
+        <div>
+          <label>Кількість</label>
+          <input name="quantity" required type="number" step="0.01" min="0">
+        </div>
+        <div>
+          <label>Дата виробництва</label>
+          <input name="manufacture_date" type="date">
+        </div>
+        <div>
+          <label>Термін придатності</label>
+          <input name="expiry_date" type="date" data-date-order="manufacture_date" data-date-order-message="Термін придатності не може бути ранішим за дату виробництва.">
+        </div>
+        <div>
+          <label>Постачальник</label>
+          <select name="supplier_id">
+            <option value="">-</option>
+            {% for s in suppliers %}
+              <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Склад</label>
+          <select name="warehouse_id">
+            <option value="">-</option>
+            {% for w in warehouses %}
+              <option value="{{ w.id }}">{{ w.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="grid-column:1 / -1;">
+          <label>Нотатки</label>
+          <textarea name="notes"></textarea>
+        </div>
+      </div>
+
+      <div style="padding:18px;">
+        <button class="button" type="submit">Додати партію</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

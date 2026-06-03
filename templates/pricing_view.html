@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}{{ price_list.name }}
+{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">{{ price_list.name }}</h1>
+        <div class="crm-subtitle">Тип: {{ price_list.type or '—' }} · Дійсний від: {{ price_list.valid_from or '—' }} · Дійсний до: {{ price_list.valid_to or '—' }}</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('pricing_edit', price_list_id=price_list.id) }}">Редагувати</a>
+        <a class="button" href="{{ url_for('pricing_export', price_list_id=price_list.id) }}">Експорт Excel</a>
+        <a class="button" href="{{ url_for('pricing_list') }}">Повернутися</a>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div style="display:grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr); gap: 18px; margin-top: 12px;">
+      <div class="card" style="padding: 16px;">
+        <h2 class="crm-title" style="font-size: 1.1rem;">Позиції прайсу</h2>
+        <div class="crm-table-wrapper">
+          <table class="crm-table">
+            <thead>
+              <tr>
+                <th>Товар</th>
+                <th>Штрихкод</th>
+                <th>Ціна</th>
+                <th>Валюта</th>
+                <th>Знижка</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>{{ item.product_name or '—' }}</td>
+                  <td>{{ item.barcode or '—' }}</td>
+                  <td>{{ item.price }}</td>
+                  <td>{{ item.currency or 'UAH' }}</td>
+                  <td>{{ item.discount_percent or 0 }}%</td>
+                  <td>
+                    <form method="post" style="display:inline;">
+                      <input type="hidden" name="action" value="delete_item">
+                      <input type="hidden" name="item_id" value="{{ item.id }}">
+                      <button class="icon-button danger" type="submit" title="Видалити"><span class="icon-delete" aria-hidden="true"></span><span class="visually-hidden">Видалити</span></button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="6"><div class="crm-empty">Позицій у прайсі поки немає.</div></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 16px;">
+        <h2 class="crm-title" style="font-size: 1.1rem;">Додати/редагувати позицію</h2>
+        <form method="post">
+          <input type="hidden" name="action" value="save_item">
+          <div style="display:grid; gap: 12px;">
+            <div>
+              <label >Товар</label>
+              <select name="product_id" required>
+                <option value="">Оберіть товар</option>
+                {% for product in products %}
+                  <option value="{{ product.id }}">{{ product.name }}{% if product.barcode %} ({{ product.barcode }}){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label >Ціна</label>
+              <input type="number" step="0.01" min="0" name="price" required>
+            </div>
+            <div>
+              <label >Валюта</label>
+              <input type="text" name="currency" value="UAH">
+            </div>
+            <div>
+              <label >Знижка, %</label>
+              <input type="number" step="0.01" min="0" name="discount_percent" value="0">
+            </div>
+            <button class="button" type="submit">Зберегти позицію</button>
+          </div>
+        </form>
+
+        <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e2e8f0;">
+
+        <h2 class="crm-title" style="font-size: 1.1rem;">Імпорт з Excel</h2>
+        <form method="post" action="{{ url_for('pricing_import', price_list_id=price_list.id) }}" enctype="multipart/form-data">
+          <div style="display:grid; gap: 12px;">
+            <div>
+              <label >Файл Excel</label>
+              <div class="file-dropzone js-file-dropzone">
+          <input id="attachments-1"
+                 name="excel_file"
+                 type="file" accept=".xlsx,.xlsm,.xls" required>
+
+          <label class="file-dropzone-label"
+                 for="attachments-1">
+            <span class="file-dropzone-icon" aria-hidden="true">⇪</span>
+            <span class="file-dropzone-title">Перетягни файл для додавання</span>
+            <span class="file-dropzone-text">або натисни, щоб вибрати файл</span>
+          </label>
+
+          <div class="selected-files" aria-live="polite">
+            Файли ще не вибрані
+          </div>
+        </div>
+            </div>
+            <div class="crm-subtitle">Очікувані колонки: product_name або product_id або barcode, price, currency, discount_percent.</div>
+            <button class="button" type="submit">Імпортувати</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

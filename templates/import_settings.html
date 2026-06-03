@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Імпорт даних
+{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Імпорт даних</h1>
+        <div class="crm-subtitle">Імпорт компаній з CSV/XLSX та розбір договорів з PDF з можливістю миттєвого редагування.</div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px; margin-bottom: 24px;">
+      <div class="ticket-panel muted" style="padding:20px; border-radius:20px;">
+        <h2 style="margin-top:0;">Імпорт компаній</h2>
+        <p style="color:#475569; line-height:1.6;">Підтримуються CSV, XLSX та XLSM. Використовуйте колонки: <strong>name</strong>, <strong>full_name</strong>, <strong>edrpou</strong>, <strong>reg_address</strong>, <strong>contact_email</strong>, <strong>contact_phone</strong>.</p>
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:12px; margin-top:16px;">
+          <input type="hidden" name="import_type" value="companies">
+          <label>
+            Файл компаній
+            <div class="file-dropzone js-file-dropzone">
+          <input id="attachments-1"
+                 name="import_file"
+                 type="file" accept=".csv,.xlsx,.xlsm" required>
+
+          <label class="file-dropzone-label"
+                 for="attachments-1">
+            <span class="file-dropzone-icon" aria-hidden="true">⇪</span>
+            <span class="file-dropzone-title">Перетягни файл для додавання</span>
+            <span class="file-dropzone-text">або натисни, щоб вибрати файл</span>
+          </label>
+
+          <div class="selected-files" aria-live="polite">
+            Файли ще не вибрані
+          </div>
+        </div>
+          </label>
+          <button class="button" type="submit">Завантажити та імпортувати</button>
+        </form>
+      </div>
+
+      <div class="ticket-panel muted" style="padding:20px; border-radius:20px;">
+        <h2 style="margin-top:0;">Імпорт договорів</h2>
+        <p style="color:#475569; line-height:1.6;">Завантажте PDF договору, система спробує витягнути назву компанії, тип, дати, відповідальну особу та контактну інформацію.</p>
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:12px; margin-top:16px;">
+          <input type="hidden" name="import_type" value="contracts">
+          <label>
+            PDF договору
+            <div class="file-dropzone js-file-dropzone">
+          <input id="attachments-1"
+                 name="import_file"
+                 type="file" accept=".pdf" required>
+
+          <label class="file-dropzone-label"
+                 for="attachments-1">
+            <span class="file-dropzone-icon" aria-hidden="true">⇪</span>
+            <span class="file-dropzone-title">Перетягни файл для додавання</span>
+            <span class="file-dropzone-text">або натисни, щоб вибрати файл</span>
+          </label>
+
+          <div class="selected-files" aria-live="polite">
+            Файли ще не вибрані
+          </div>
+        </div>
+          </label>
+          <button class="button" type="submit">Розпізнати договір</button>
+        </form>
+      </div>
+    </div>
+
+    {% if company_import_summary %}
+      <div class="ticket-panel" style="padding:20px; border-radius:20px; margin-bottom:24px;">
+        <h2 style="margin-top:0;">Результат імпорту компаній</h2>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:16px;">
+          <div class="ticket-file-box"><strong>Імпортовано:</strong> {{ company_import_summary.saved|length }}</div>
+          <div class="ticket-file-box"><strong>Пропущено:</strong> {{ company_import_summary.skipped|length }}</div>
+        </div>
+
+        {% if company_import_summary.saved %}
+          <div style="overflow-x:auto;">
+            <table class="data-table" style="min-width:100%;">
+              <thead>
+                <tr>
+                  <th>Компанія</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for name in company_import_summary.saved %}
+                  <tr>
+                    <td>{{ name }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+
+        {% if company_import_summary.skipped %}
+          <div style="margin-top:16px;">
+            <h3 style="margin-bottom:12px;">Проблемні записи</h3>
+            <ul>
+              {% for item in company_import_summary.skipped %}
+                <li>{{ item.name or 'Без назви' }} — {{ item.reason }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if contract_preview %}
+      <div class="ticket-panel" style="padding:20px; border-radius:20px;">
+        <h2 style="margin-top:0;">Попередній перегляд договору</h2>
+
+        {% if contract_warnings %}
+          <div class="alert alert-warning" style="margin-bottom:16px;">
+            <strong>Потрібна увага:</strong>
+            <ul style="margin:8px 0 0 20px;">
+              {% for warning in contract_warnings %}
+                <li>{{ warning }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:16px;" data-date-range-check="true">
+          <input type="hidden" name="import_type" value="contracts">
+          <input type="hidden" name="save_contract_import" value="1">
+          <input type="hidden" name="source_pdf_path" value="{{ contract_preview.pdf_path or '' }}">
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
+            <div>
+              <label class="required">Компанія</label>
+              <select name="company_id" required>
+                <option value="">Оберіть компанію</option>
+                {% for company in companies %}
+                  <option value="{{ company.id }}" {% if contract_preview.company_id and contract_preview.company_id|string == company.id|string %}selected{% endif %}>
+                    {{ company.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label class="required">Тип договору</label>
+              <input type="text" name="contract_type" value="{{ contract_preview.contract_type or '' }}" required>
+            </div>
+
+            <div>
+              <label class="required">Дата укладання</label>
+              <input type="date" name="start_date" value="{{ contract_preview.start_date or '' }}" required data-date-range-start>
+            </div>
+
+            <div>
+              <label class="required">Термін дії</label>
+              <input type="date" name="end_date" value="{{ contract_preview.end_date or '' }}" required data-date-range-end>
+            </div>
+
+            <div>
+              <label class="required">Відповідальна особа</label>
+              <select name="responsible_person" required class="modern-responsible-select">
+                <option value="">Оберіть особу</option>
+                {% for user in users %}
+                  <option value="{{ user.first_name }} {{ user.last_name }}" {% if contract_preview.responsible_person == (user.first_name ~ ' ' ~ user.last_name) %}selected{% endif %}>
+                    {{ user.first_name }} {{ user.last_name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label class="required">Контактна інформація</label>
+              <input type="text" name="contact_info" value="{{ contract_preview.contact_info or '' }}" required>
+            </div>
+
+            <div>
+              <label class="required">Статус</label>
+              <select name="status" required>
+                <option value="active" {% if (contract_preview.status or 'active') == 'active' %}selected{% endif %}>Активний</option>
+                <option value="inactive" {% if contract_preview.status == 'inactive' %}selected{% endif %}>Неактивний</option>
+                <option value="in progress" {% if contract_preview.status == 'in progress' %}selected{% endif %}>В процесі укладання</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label>Примітки</label>
+            <textarea name="notes" rows="5">{{ contract_preview.notes or '' }}</textarea>
+          </div>
+
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <button class="button" type="submit">Зберегти договір</button>
+            <a class="button secondary" href="{{ url_for('import_settings') }}">Скинути та завантажити інший PDF</a>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

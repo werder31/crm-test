@@ -1,0 +1,495 @@
+{% extends "base.html" %}
+
+{% block title %}Створення тікета
+{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          Створити задачу
+        </h1>
+
+        <div class="crm-subtitle">
+          Створення нового тікета та призначення відповідальних
+        </div>
+
+      </div>
+
+      <div class="crm-actions">
+
+        <a class="button secondary"
+           href="{{ url_for('panel1', view=view) }}">
+          Назад
+        </a>
+
+      </div>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post"
+          action="{{ url_for('panel1_create') }}"
+          enctype="multipart/form-data">
+
+      <input type="hidden" name="view" value="{{ view }}">
+
+      <!-- ========================= -->
+      <!-- ОСНОВНА ІНФОРМАЦІЯ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          Основна інформація
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+          gap:18px;
+        ">
+
+          <div style="grid-column:1/-1;">
+
+            <label for="title" class="required">
+              Тема
+            </label>
+
+            <input id="title"
+                   name="title"
+                   type="text"
+                   placeholder="Введіть тему задачі"
+                   required>
+
+          </div>
+
+          <div style="grid-column:1/-1;">
+
+            <label for="description">
+              Опис
+            </label>
+
+            <textarea id="description"
+                      name="description"
+                      rows="5"
+                      placeholder="Опишіть задачу"></textarea>
+
+          </div>
+
+          <div style="grid-column:1/-1;">
+
+            <label for="comment">
+              Коментар
+            </label>
+
+            <textarea id="comment"
+                      name="comment"
+                      rows="4"
+                      placeholder="Залиште коментар до тікета"></textarea>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- ВІДПОВІДАЛЬНІ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          Відповідальні
+        </h2>
+
+        <label for="assignee-input">
+          Призначити користувачів
+        </label>
+
+        <div class="multi-select-field assignee-picker"
+             id="assignee-widget">
+
+          <div class="selected-assignees"
+               id="selected-assignees">
+          </div>
+
+          <div class="select-input-container assignee-search-box">
+
+            <input id="assignee-input"
+                   type="text"
+                   placeholder="Введіть ім'я або логін"
+                   autocomplete="off">
+
+            <span class="assignee-dropdown-icon" aria-hidden="true">▾</span>
+
+            <div class="suggestions"
+                 id="assignee-suggestions"
+                 role="listbox"
+                 hidden>
+            </div>
+
+          </div>
+
+          <div id="assignee-hidden-inputs"></div>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- ПРІОРИТЕТ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          Пріоритет задачі
+        </h2>
+
+        <label for="priority">
+          Рівень пріоритету
+        </label>
+
+        <select id="priority" name="priority">
+
+          <option value="Low">
+            Низький
+          </option>
+
+          <option value="Normal" selected>
+            Нормальний
+          </option>
+
+          <option value="High">
+            Високий
+          </option>
+
+          <option value="Critical">
+            Критичний
+          </option>
+
+        </select>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- ФАЙЛИ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          Вкладення
+        </h2>
+
+        <label for="attachments">
+          Прикріпити файли
+        </label>
+
+        <div class="file-dropzone js-file-dropzone">
+          <input id="attachments"
+                 name="attachments"
+                 type="file" multiple>
+
+          <label class="file-dropzone-label"
+                 for="attachments">
+            <span class="file-dropzone-icon" aria-hidden="true">⇪</span>
+            <span class="file-dropzone-title">Перетягни файл для додавання</span>
+            <span class="file-dropzone-text">або натисни, щоб вибрати файл</span>
+          </label>
+
+          <div class="selected-files" aria-live="polite">
+            Файли ще не вибрані
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- ACTIONS -->
+      <!-- ========================= -->
+
+      <div class="form-actions">
+
+        <button type="submit" class="button">
+          Створити задачу
+        </button>
+
+        <a class="button secondary"
+           href="{{ url_for('panel1', view=view) }}">
+          Скасувати
+        </a>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  const assigneeInput = document.getElementById('assignee-input');
+  const selectedContainer = document.getElementById('selected-assignees');
+  const hiddenInputs = document.getElementById('assignee-hidden-inputs');
+  const suggestions = document.getElementById('assignee-suggestions');
+
+  const availableAssignees = [
+    {% for user in users %}
+      {
+        username: '{{ user.username }}',
+        label: '{{ user.first_name }} {{ user.last_name }}'
+      },
+    {% endfor %}
+  ];
+
+  const selected = new Set({{ selected_assignees|tojson|safe }});
+
+  function syncHiddenInputs() {
+
+    hiddenInputs.innerHTML = '';
+
+    selected.forEach(username => {
+
+      const hiddenInput = document.createElement('input');
+
+      hiddenInput.type = 'hidden';
+      hiddenInput.name = 'assignees';
+      hiddenInput.value = username;
+
+      hiddenInputs.appendChild(hiddenInput);
+
+    });
+
+  }
+
+  function createChip(username) {
+
+    const choice = availableAssignees.find(
+      item => item.username === username
+    );
+
+    const label = choice ? choice.label : username;
+
+    const chip = document.createElement('span');
+
+    chip.className = 'assignee-chip';
+    chip.textContent = label;
+
+    const removeButton = document.createElement('button');
+
+    removeButton.type = 'button';
+    removeButton.className = 'chip-remove';
+    removeButton.textContent = '×';
+
+    removeButton.addEventListener('click', function () {
+
+      selected.delete(username);
+      renderSelectedChips();
+
+    });
+
+    chip.appendChild(removeButton);
+
+    return chip;
+
+  }
+
+  function renderSelectedChips() {
+
+    selectedContainer.innerHTML = '';
+
+    selected.forEach(username => {
+
+      selectedContainer.appendChild(
+        createChip(username)
+      );
+
+    });
+
+    syncHiddenInputs();
+
+  }
+
+  function updateSuggestions() {
+
+    const query = assigneeInput.value
+      .trim()
+      .toLowerCase();
+
+    const matches = availableAssignees.filter(item => {
+
+      const text = (
+        item.username + ' ' + item.label
+      ).toLowerCase();
+
+      return text.includes(query)
+        && !selected.has(item.username);
+
+    }).slice(0, 8);
+
+    suggestions.innerHTML = '';
+
+    if (!matches.length) {
+
+      suggestions.hidden = true;
+      return;
+
+    }
+
+    matches.forEach(item => {
+
+      const option = document.createElement('button');
+
+      option.type = 'button';
+      option.className = 'suggestion-item';
+
+      option.textContent =
+        `${item.label} (${item.username})`;
+
+      option.addEventListener('click', function () {
+
+        addAssignee(item.username);
+        assigneeInput.focus();
+
+      });
+
+      suggestions.appendChild(option);
+
+    });
+
+    suggestions.hidden = false;
+
+  }
+
+  function addAssignee(value) {
+
+    const username = value.trim();
+
+    if (!username || selected.has(username)) {
+
+      assigneeInput.value = '';
+      suggestions.hidden = true;
+
+      return;
+
+    }
+
+    selected.add(username);
+
+    renderSelectedChips();
+
+    assigneeInput.value = '';
+    suggestions.hidden = true;
+
+  }
+
+  renderSelectedChips();
+
+  assigneeInput.addEventListener(
+    'input',
+    updateSuggestions
+  );
+
+  assigneeInput.addEventListener(
+    'keydown',
+    function (event) {
+
+      if (event.key === 'Enter') {
+
+        event.preventDefault();
+
+        addAssignee(
+          assigneeInput.value
+        );
+
+      }
+
+    }
+  );
+
+  assigneeInput.addEventListener(
+    'focus',
+    function () {
+
+      updateSuggestions();
+
+    }
+  );
+
+  document.addEventListener(
+    'click',
+    function (event) {
+
+      if (!event.target.closest('#assignee-widget')) {
+
+        suggestions.hidden = true;
+
+      }
+
+    }
+  );
+
+});
+</script>
+
+{% endblock %}

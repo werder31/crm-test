@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Редагувати активність{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          Редагувати активність
+        </h1>
+
+        <div class="crm-subtitle">
+          Оновлення типу, статусу, дати та деталей взаємодії з контактом
+        </div>
+
+      </div>
+
+      <div class="crm-actions">
+
+        <a class="button secondary"
+           href="{{ url_for('panel2_contact_view', contact_id=interaction.contact_id) }}">
+          Назад
+        </a>
+
+      </div>
+
+    </div>
+
+    <form method="post">
+      {% if interaction and interaction.updated_at %}
+        <input type="hidden" name="expected_updated_at" value="{{ interaction.updated_at.isoformat() }}">
+      {% endif %}
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          Основна інформація
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+          gap:18px;
+        ">
+
+          <div>
+            <label>Тип активності</label>
+
+            <select name="interaction_type">
+              <option value="call"
+                {% if interaction.interaction_type=='call' %}selected{% endif %}>
+                Дзвінок
+              </option>
+
+              <option value="meeting"
+                {% if interaction.interaction_type=='meeting' %}selected{% endif %}>
+                Зустріч
+              </option>
+
+              <option value="email"
+                {% if interaction.interaction_type=='email' %}selected{% endif %}>
+                Email
+              </option>
+
+              <option value="task"
+                {% if interaction.interaction_type=='task' %}selected{% endif %}>
+                Задача
+              </option>
+
+              <option value="reminder"
+                {% if interaction.interaction_type=='reminder' %}selected{% endif %}>
+                Нагадування
+              </option>
+
+              <option value="note"
+                {% if interaction.interaction_type=='note' %}selected{% endif %}>
+                Нотатка
+              </option>
+
+              <option value="other"
+                {% if interaction.interaction_type=='other' %}selected{% endif %}>
+                Інше
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label>Статус</label>
+
+            <select name="status">
+              <option value="planned"
+                {% if interaction.status=='planned' %}selected{% endif %}>
+                Заплановано
+              </option>
+
+              <option value="done"
+                {% if interaction.status=='done' %}selected{% endif %}>
+                Виконано
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label>Дата та час</label>
+
+            <input type="datetime-local"
+                   name="interaction_at"
+                   value="{% if interaction.interaction_at %}{{ interaction.interaction_at|replace(' ', 'T') }}{% endif %}">
+          </div>
+
+        </div>
+
+      </div>
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          Деталі активності
+        </h2>
+
+        <label>Тема</label>
+
+        <input type="text"
+               name="subject"
+               value="{{ interaction.subject }}">
+
+        <label>Деталі</label>
+
+        <textarea name="details"
+                  style="min-height:180px;">{{ interaction.details }}</textarea>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button class="button" type="submit">
+          Зберегти активність
+        </button>
+
+        <a class="button secondary"
+           href="{{ url_for('panel2_contact_view', contact_id=interaction.contact_id) }}">
+          Скасувати
+        </a>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+{% endblock %}

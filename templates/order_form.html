@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Створити замовлення{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">{{ 'Редагувати замовлення' if order else 'Створити замовлення' }}</h1>
+        <div class="crm-subtitle">Оберіть компанію, прайс та додайте товари до замовлення</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button secondary" href="{{ url_for('orders_list') }}">Повернутися</a>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post">
+      {% if order and order.updated_at %}
+        <input type="hidden" name="expected_updated_at" value="{{ order.updated_at.isoformat() }}">
+      {% endif %}
+      <div class="crm-search" style="align-items:start;">
+        <div>
+          <label>Компанія</label>
+          <select name="company_id" required>
+            <option value="">- Виберіть компанію -</option>
+            {% for c in companies %}
+              <option value="{{ c.id }}" {% if order and c.id == order.company_id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Прайс для автозаповнення</label>
+          <select id="price_list_id" name="price_list_id">
+            <option value="">- Обрати прайс -</option>
+            {% for price_list in price_lists %}
+              <option value="{{ price_list.id }}" {% if active_price_list_id and price_list.id == active_price_list_id|int %}selected{% endif %}>{{ price_list.name }}{% if price_list.type %} ({{ price_list.type }}){% endif %}</option>
+            {% endfor %}
+          </select>
+          <small style="display:block;margin-top:6px;color:#64748b;">Якщо прайс обрано, ціна в рядку товару підставиться автоматично.</small>
+        </div>
+      </div>
+
+      <div style="margin:16px 0 24px;">
+        <label>Нотатки</label>
+        <textarea name="notes">{{ order.notes if order else '' }}</textarea>
+      </div>
+
+      <div class="crm-title-group" style="margin-bottom:12px;">
+        <h2 class="crm-title" style="font-size:22px;">Товари</h2>
+      </div>
+
+      {% set initial_items = items or [] %}
+      {% set blank_rows = 5 - initial_items|length %}
+      {% if blank_rows < 0 %}{% set blank_rows = 0 %}{% endif %}
+
+      <div id="order-items" style="display:grid;gap:12px;">
+        {% for item in initial_items %}
+          <div class="order-item-row" style="display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(110px,1fr)) auto;gap:12px;align-items:end;background:#f8fafc;padding:16px;border-radius:18px;">
+            <div>
+              <label>Продукт</label>
+              <select name="product_{{ loop.index }}">
+                <option value="">- Виберіть продукт -</option>
+                {% for p in products %}
+                  <option value="{{ p.id }}" {% if item.product_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div><label>Кількість</label><input name="quantity_{{ loop.index }}" type="number" step="0.01" placeholder="Кількість" value="{{ item.quantity }}"></div>
+            <div><label>Ціна</label><input name="price_{{ loop.index }}" type="number" step="0.01" placeholder="Ціна" value="{{ item.unit_price }}"></div>
+            <div><label>Сума</label><input name="line_total_{{ loop.index }}" type="text" value="{{ '%.2f'|format(item.line_total or (item.quantity * item.unit_price)) }}" readonly placeholder="Сума"></div>
+            <button type="button" class="icon-button danger remove-item" onclick="removeItem(this)" title="Видалити"><span class="icon-delete" aria-hidden="true"></span><span class="visually-hidden">Видалити</span></button>
+          </div>
+        {% endfor %}
+        {% for idx in range(initial_items|length + 1, initial_items|length + blank_rows + 1) %}
+          <div class="order-item-row" style="display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(110px,1fr)) auto;gap:12px;align-items:end;background:#f8fafc;padding:16px;border-radius:18px;">
+            <div>
+              <label>Продукт</label>
+              <select name="product_{{ idx }}">
+                <option value="">- Виберіть продукт -</option>
+                {% for p in products %}
+                  <option value="{{ p.id }}">{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div><label>Кількість</label><input name="quantity_{{ idx }}" type="number" step="0.01" placeholder="Кількість"></div>
+            <div><label>Ціна</label><input name="price_{{ idx }}" type="number" step="0.01" placeholder="Ціна"></div>
+            <div><label>Сума</label><input name="line_total_{{ idx }}" type="text" value="0.00" readonly placeholder="Сума"></div>
+            <button type="button" class="icon-button danger remove-item" onclick="removeItem(this)" title="Видалити"><span class="icon-delete" aria-hidden="true"></span><span class="visually-hidden">Видалити</span></button>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="button secondary" id="add-item">Додати позицію</button>
+        <button class="button" type="submit">Зберегти замовлення</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+const priceLookup = {{ price_lookup_json|safe }};
+const productDefaults = {{ products|tojson|safe }};
+
+function removeItem(button) {
+  var row = button.closest('.order-item-row');
+  if (row) {
+    row.remove();
+  }
+}
+
+function formatMoney(value) {
+  var numeric = Number(value);
+  if (!Number.isFinite(numeric)) {
+    numeric = 0;
+  }
+  return numeric.toFixed(2);
+}
+
+function getDefaultPrice(productId) {
+  if (!productId) {
+    return 0;
+  }
+  var product = productDefaults.find(function(item) {
+    return String(item.id) === String(productId);
+  });
+  var defaultPrice = product && product.default_price !== undefined && product.default_price !== null
+    ? Number(product.default_price)
+    : 0;
+  return Number.isFinite(defaultPrice) ? defaultPrice : 0;
+}
+
+function resolvePriceListId(productId) {
+  var selectedPriceListId = document.getElementById('price_list_id').value;
+  if (selectedPriceListId && priceLookup[selectedPriceListId] && priceLookup[selectedPriceListId][productId]) {
+    return selectedPriceListId;
+  }
+  return null;
+}
+
+function updateLineTotal(row) {
+  var quantityInput = row.querySelector('input[name^="quantity_"]');
+  var priceInput = row.querySelector('input[name^="price_"]');
+  var lineTotalInput = row.querySelector('input[name^="line_total_"]');
+  if (!quantityInput || !priceInput || !lineTotalInput) {
+    return;
+  }
+  var quantity = parseFloat(quantityInput.value || 0);
+  var price = parseFloat(priceInput.value || 0);
+  var lineTotal = quantity * price;
+  lineTotalInput.value = formatMoney(lineTotal);
+}
+
+function fillPriceForRow(row) {
+  var productSelect = row.querySelector('select[name^="product_"]');
+  var priceInput = row.querySelector('input[name^="price_"]');
+  if (!productSelect || !priceInput) {
+    updateLineTotal(row);
+    return;
+  }
+  var productId = productSelect.value;
+  if (!productId) {
+    priceInput.value = formatMoney(0);
+    updateLineTotal(row);
+    return;
+  }
+  var priceListId = resolvePriceListId(productId);
+  var priceData = priceListId && priceLookup[priceListId] ? priceLookup[priceListId][productId] : null;
+  var effectivePrice = 0;
+  if (priceData && priceData.price !== undefined && priceData.price !== null) {
+    var basePrice = Number(priceData.price);
+    var discountPercent = Number(priceData.discount_percent || 0);
+    effectivePrice = basePrice * (1 - discountPercent / 100);
+  } else {
+    effectivePrice = getDefaultPrice(productId);
+  }
+  priceInput.value = formatMoney(effectivePrice);
+  updateLineTotal(row);
+}
+
+function hydrateMissingPrices(forceRefresh) {
+  document.querySelectorAll('.order-item-row').forEach(function(row) {
+    var productSelect = row.querySelector('select[name^="product_"]');
+    var priceInput = row.querySelector('input[name^="price_"]');
+    if (!productSelect || !priceInput) {
+      return;
+    }
+    var currentPrice = parseFloat(priceInput.value || 0);
+    if (forceRefresh || currentPrice <= 0) {
+      fillPriceForRow(row);
+      return;
+    }
+    updateLineTotal(row);
+  });
+}
+
+function bindPriceRow(row) {
+  var productSelect = row.querySelector('select[name^="product_"]');
+  var quantityInput = row.querySelector('input[name^="quantity_"]');
+  var priceInput = row.querySelector('input[name^="price_"]');
+  if (!productSelect || !quantityInput || !priceInput) {
+    return;
+  }
+
+  productSelect.addEventListener('change', function() {
+    fillPriceForRow(row);
+  });
+
+  quantityInput.addEventListener('input', function() {
+    updateLineTotal(row);
+  });
+
+  priceInput.addEventListener('input', function() {
+    updateLineTotal(row);
+  });
+}
+
+function refreshAllPrices(forceRefresh) {
+  document.querySelectorAll('.order-item-row').forEach(function(row) {
+    bindPriceRow(row);
+  });
+  hydrateMissingPrices(forceRefresh);
+}
+
+document.getElementById('price_list_id').addEventListener('change', function() {
+  refreshAllPrices(true);
+});
+
+refreshAllPrices(true);
+
+document.getElementById('add-item').addEventListener('click', function() {
+  var container = document.getElementById('order-items');
+  var index = container.querySelectorAll('.order-item-row').length + 1;
+  var row = document.createElement('div');
+  row.className = 'order-item-row';
+  row.style.display = 'grid';
+  row.style.gridTemplateColumns = 'minmax(220px,2fr) repeat(3,minmax(110px,1fr)) auto';
+  row.style.gap = '12px';
+  row.style.alignItems = 'end';
+  row.style.background = '#f8fafc';
+  row.style.padding = '16px';
+  row.style.borderRadius = '18px';
+  row.innerHTML = `
+    <select name="product_${index}">
+      <option value="">- Виберіть продукт -</option>
+      {% for p in products %}
+        <option value="{{ p.id }}">{{ p.name }}</option>
+      {% endfor %}
+    </select>
+    <input name="quantity_${index}" type="number" step="0.01" placeholder="Кількість">
+    <input name="price_${index}" type="number" step="0.01" placeholder="Ціна">
+    <input name="line_total_${index}" type="text" value="0.00" readonly placeholder="Сума">
+    <button type="button" class="icon-button danger remove-item" onclick="removeItem(this)" title="Видалити"><span class="icon-delete" aria-hidden="true"></span><span class="visually-hidden">Видалити</span></button>
+  `;
+  container.appendChild(row);
+  bindPriceRow(row);
+  hydrateMissingPrices();
+});
+</script>
+{% endblock %}

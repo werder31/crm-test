@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Договір{% endblock %}
+
+{% block content %}
+
+<style>
+  .ticket-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.25fr) minmax(320px, 0.75fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .ticket-panel {
+    padding: 18px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+
+  .ticket-panel.muted {
+    background: #f8fafc;
+  }
+
+  .ticket-panel-title {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .ticket-meta-label {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 600;
+  }
+
+  .ticket-meta-value {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  .ticket-description-box {
+    padding: 18px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    min-height: 360px;
+  }
+
+  .ticket-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .ticket-divider {
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 14px;
+  }
+
+  .contract-status {
+    display: inline-flex;
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .ticket-action-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ticket-pdf-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all .2s ease;
+  }
+
+  .ticket-pdf-link:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+
+  @media (max-width: 960px) {
+    .ticket-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          {{ contract.contract_type or 'Договір' }}
+        </h1>
+
+        <div class="crm-subtitle">
+          Перегляд договору, статусу та відповідальної особи
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="ticket-layout">
+
+      <!-- LEFT SIDE -->
+      <div class="ticket-panel muted">
+
+        <h2 class="ticket-panel-title">
+          Основна інформація
+        </h2>
+
+        <label class="ticket-meta-label">
+          Тип договору
+        </label>
+
+        <div style="
+          padding:14px 16px;
+          border-radius:16px;
+          background:#ffffff;
+          border:1px solid #e2e8f0;
+          margin-bottom:16px;
+          font-size:17px;
+          font-weight:800;
+          color:#0f172a;
+        ">
+          {{ contract.contract_type or '—' }}
+        </div>
+
+        <div style="
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:14px;
+          margin-bottom:16px;
+        ">
+
+          <div>
+
+            <label class="ticket-meta-label">
+              Компанія
+            </label>
+
+            <div style="
+              padding:14px 16px;
+              border-radius:16px;
+              background:#ffffff;
+              border:1px solid #e2e8f0;
+              font-weight:700;
+              color:#0f172a;
+            ">
+              {{ contract.company_name or '—' }}
+            </div>
+
+          </div>
+
+          <div>
+
+            <label class="ticket-meta-label">
+              Контактна інформація
+            </label>
+
+            <div style="
+              padding:14px 16px;
+              border-radius:16px;
+              background:#ffffff;
+              border:1px solid #e2e8f0;
+              font-weight:700;
+              color:#0f172a;
+            ">
+              {{ contract.contact_info or '—' }}
+            </div>
+
+          </div>
+
+        </div>
+
+        <h2 class="ticket-panel-title">
+          Примітки
+        </h2>
+
+        <div class="ticket-description-box">
+          {{ contract.notes or 'Немає приміток' }}
+        </div>
+
+      </div>
+
+      <!-- RIGHT SIDEBAR -->
+      <div class="ticket-sidebar">
+
+        <!-- STATUS -->
+        <div class="ticket-panel">
+
+          <h2 class="ticket-panel-title">
+            Статус договору
+          </h2>
+
+          <div>
+
+            <div class="ticket-meta-label">
+              Статус
+            </div>
+
+            {% if contract.status == 'active' %}
+
+              <span class="contract-status"
+                    style="background:#dcfce7;color:#166534;">
+                Активний
+              </span>
+
+            {% elif contract.status == 'inactive' %}
+
+              <span class="contract-status"
+                    style="background:#fee2e2;color:#991b1b;">
+                Неактивний
+              </span>
+
+            {% else %}
+
+              <span class="contract-status"
+                    style="background:#fef3c7;color:#92400e;">
+                В процесі
+              </span>
+
+            {% endif %}
+
+          </div>
+
+          <div class="ticket-divider">
+
+            <div class="ticket-meta-label">
+              Відповідальна особа
+            </div>
+
+            <div class="ticket-meta-value">
+              {{ contract.responsible_person or '—' }}
+            </div>
+
+          </div>
+
+          <div class="ticket-divider">
+
+            <div class="ticket-meta-label">
+              Дата укладання
+            </div>
+
+            <div class="ticket-meta-value">
+              {{ contract.start_date or '—' }}
+            </div>
+
+          </div>
+
+          <div class="ticket-divider">
+
+            <div class="ticket-meta-label">
+              Термін дії
+            </div>
+
+            <div class="ticket-meta-value">
+              {{ contract.end_date or '—' }}
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- PDF -->
+        <div class="ticket-panel">
+
+          <h2 class="ticket-panel-title">
+            PDF договору
+          </h2>
+
+          {% if contract.pdf_path %}
+
+            <a class="ticket-pdf-link"
+               href="{{ url_for('static', filename='uploads/' ~ contract.pdf_path) }}"
+               target="_blank">
+
+              <span style="font-size:18px;">📄</span>
+
+              <span>
+                Відкрити PDF
+              </span>
+
+            </a>
+
+          {% else %}
+
+            <div style="
+              color:#64748b;
+              font-size:14px;
+              line-height:1.6;
+            ">
+              PDF файл не завантажено
+            </div>
+
+          {% endif %}
+
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="ticket-panel">
+
+          <h2 class="ticket-panel-title">
+            Дії
+          </h2>
+
+          <div class="ticket-action-group">
+
+            <a class="button"
+               href="{{ url_for('panel3_contract_edit', contract_id=contract.id) }}">
+              Редагувати договір
+            </a>
+
+            <a class="button secondary"
+               href="{{ url_for('panel3') }}">
+              Назад до договорів
+            </a>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}Договірні відносини{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+
+  <div class="card">
+
+    <!-- ========================= -->
+    <!-- TOP BAR -->
+    <!-- ========================= -->
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          Договірні відносини
+        </h1>
+
+        <div class="crm-subtitle">
+          Управління договорами, строками дії та відповідальними особами
+        </div>
+
+      </div>
+
+      <div>
+        <a class="button wide"
+           href="{{ url_for('panel3_contract_create') }}">
+          + Новий договір
+        </a>
+      </div>
+
+    </div>
+
+    <!-- ========================= -->
+    <!-- FILTER -->
+    <!-- ========================= -->
+
+    <form method="get"
+          action="{{ url_for('panel3') }}"
+          class="crm-search">
+
+      <input type="text"
+             name="q"
+             placeholder="Пошук по компанії, типу, відповідальному або контакту"
+             value="{{ q }}">
+
+      <select name="company_id">
+
+        <option value="">
+          Усі компанії
+        </option>
+
+        {% for company in companies %}
+
+          <option value="{{ company.id }}"
+            {% if company_id and company_id == company.id %}selected{% endif %}>
+            {{ company.name }}
+          </option>
+
+        {% endfor %}
+
+      </select>
+
+      <select name="status">
+
+        <option value="">
+          Усі статуси
+        </option>
+
+        {% for status_option in statuses %}
+
+          <option value="{{ status_option }}"
+            {% if status_option == status %}selected{% endif %}>
+            {{ status_option }}
+          </option>
+
+        {% endfor %}
+
+      </select>
+
+      <button class="button">
+        Фільтрувати
+      </button>
+
+    </form>
+
+    <!-- ========================= -->
+    <!-- TABLE -->
+    <!-- ========================= -->
+
+    <div class="crm-table-wrapper">
+
+      <table class="crm-table">
+
+        <thead>
+          <tr>
+            <th>Компанія</th>
+            <th>Тип договору</th>
+            <th>Дата укладання</th>
+            <th>Термін дії</th>
+            <th>Відповідальний</th>
+            <th>Контакт</th>
+            <th>Статус</th>
+            <th>PDF</th>
+            <th>Дії</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          {% for contract in contracts %}
+
+            <tr>
+
+              <!-- COMPANY -->
+              <td>
+
+                <div style="
+                  font-weight:700;
+                  color:#0f172a;
+                  margin-bottom:4px;
+                ">
+                  {{ contract.company_name or '—' }}
+                </div>
+
+              </td>
+
+              <!-- TYPE -->
+              <td>
+
+                <span style="
+                  display:inline-flex;
+                  padding:8px 12px;
+                  border-radius:12px;
+                  background:#f8fafc;
+                  border:1px solid #e2e8f0;
+                  color:#334155;
+                  font-size:13px;
+                  font-weight:600;
+                ">
+                  {{ contract.contract_type or '—' }}
+                </span>
+
+              </td>
+
+              <!-- START -->
+              <td>
+                {{ contract.start_date or '—' }}
+              </td>
+
+              <!-- END -->
+              <td>
+
+                <div style="
+                  font-weight:600;
+                  color:#334155;
+                ">
+                  {{ contract.end_date or '—' }}
+                </div>
+
+              </td>
+
+              <!-- RESPONSIBLE -->
+              <td>
+
+                <div style="
+                  color:#0f172a;
+                  font-weight:600;
+                ">
+                  {{ contract.responsible_person or '—' }}
+                </div>
+
+              </td>
+
+              <!-- CONTACT -->
+              <td>
+
+                <div style="
+                  color:#475569;
+                  max-width:220px;
+                  line-height:1.6;
+                ">
+                  {{ contract.contact_info or '—' }}
+                </div>
+
+              </td>
+
+              <!-- STATUS -->
+              <td>
+
+                {% if contract.status == 'active' %}
+
+                  <span style="
+                    display:inline-flex;
+                    align-items:center;
+                    gap:8px;
+                    padding:8px 14px;
+                    border-radius:999px;
+                    background:#dcfce7;
+                    color:#166534;
+                    font-size:13px;
+                    font-weight:700;
+                  ">
+
+                    <span style="
+                      width:8px;
+                      height:8px;
+                      border-radius:50%;
+                      background:#22c55e;
+                    "></span>
+
+                    Активний
+
+                  </span>
+
+                {% elif contract.status == 'inactive' %}
+
+                  <span style="
+                    display:inline-flex;
+                    align-items:center;
+                    gap:8px;
+                    padding:8px 14px;
+                    border-radius:999px;
+                    background:#fee2e2;
+                    color:#991b1b;
+                    font-size:13px;
+                    font-weight:700;
+                  ">
+
+                    <span style="
+                      width:8px;
+                      height:8px;
+                      border-radius:50%;
+                      background:#ef4444;
+                    "></span>
+
+                    Неактивний
+
+                  </span>
+
+                {% else %}
+
+                  <span style="
+                    display:inline-flex;
+                    align-items:center;
+                    gap:8px;
+                    padding:8px 14px;
+                    border-radius:999px;
+                    background:#fef3c7;
+                    color:#92400e;
+                    font-size:13px;
+                    font-weight:700;
+                  ">
+
+                    <span style="
+                      width:8px;
+                      height:8px;
+                      border-radius:50%;
+                      background:#f59e0b;
+                    "></span>
+
+                    В процесі
+
+                  </span>
+
+                {% endif %}
+
+              </td>
+
+              <!-- PDF -->
+              <td>
+
+                {% if contract.pdf_path %}
+
+                  <a class="crm-link"
+                     target="_blank"
+                     href="{{ url_for('static', filename='uploads/' ~ contract.pdf_path) }}">
+                    PDF
+                  </a>
+
+                {% else %}
+
+                  —
+
+                {% endif %}
+
+              </td>
+
+              <!-- ACTIONS -->
+              <td>
+
+                <div class="crm-actions">
+
+                  <a class="icon-button view"
+                     href="{{ url_for('panel3_contract_view', contract_id=contract.id) }}"
+                     title="Переглянути">
+                    <span class="icon-view" aria-hidden="true"></span>
+                    <span class="visually-hidden">Переглянути</span>
+                  </a>
+
+                  <a class="icon-button"
+                     href="{{ url_for('panel3_contract_edit', contract_id=contract.id) }}"
+                     title="Редагувати">
+                    <span class="icon-edit" aria-hidden="true"></span>
+                    <span class="visually-hidden">Редагувати</span>
+                  </a>
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          {% else %}
+
+            <tr>
+
+              <td colspan="9">
+
+                <div class="crm-empty">
+                  Немає договорів
+                </div>
+
+              </td>
+
+            </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <a class="logout"
+       href="{{ url_for('index') }}">
+      ← Назад на головну
+    </a>
+
+  </div>
+
+</div>
+{% endblock %}

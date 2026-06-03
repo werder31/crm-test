@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Створити резерв{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Резервування запасів</h1>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('inventory_stock') }}">Залишки</a>
+      </div>
+    </div>
+
+    <form method="post" style="padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label>Препарат</label>
+        <select name="product_id">
+          {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Склад</label>
+        <select name="warehouse_id">
+          {% for w in warehouses %}
+            <option value="{{ w.id }}">{{ w.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Кількість</label>
+        <input name="quantity" type="number" step="0.01" min="0" required>
+      </div>
+      <div>
+        <label>Причина / замовлення</label>
+        <input name="reason">
+      </div>
+
+      <div style="grid-column:1 / -1;">
+        <button class="button" type="submit">Зарезервувати</button>
+      </div>
+    </form>
+
+    <div style="padding:18px; border-top:1px solid #e8eef7;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0; font-size:20px;">Історія резервів</h2>
+          <p style="margin:4px 0 0; color:#64748b;">Сортування: натисніть на заголовок таблиці.</p>
+        </div>
+      </div>
+      <div class="crm-table-wrapper">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th><a href="{{ url_for('inventory_reserve', sort_by='performed_at', sort_dir=('asc' if history_sort_by == 'performed_at' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Дата{% if history_sort_by == 'performed_at' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_reserve', sort_by='movement_type', sort_dir=('asc' if history_sort_by == 'movement_type' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Операція{% if history_sort_by == 'movement_type' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_reserve', sort_by='product_name', sort_dir=('asc' if history_sort_by == 'product_name' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Препарат{% if history_sort_by == 'product_name' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_reserve', sort_by='quantity', sort_dir=('asc' if history_sort_by == 'quantity' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Кількість{% if history_sort_by == 'quantity' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_reserve', sort_by='warehouse', sort_dir=('asc' if history_sort_by == 'warehouse' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Склад{% if history_sort_by == 'warehouse' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th>Нотатки</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+              <tr>
+                <td>{{ item.performed_at }}</td>
+                <td>Резерв</td>
+                <td>{{ item.product_name or '-' }}</td>
+                <td>{{ '%.4f'|format(item.quantity|float) }}</td>
+                <td>{{ item.from_warehouse_name or item.to_warehouse_name or '-' }}</td>
+                <td>{{ item.notes or '-' }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" style="text-align:center; color:#64748b; padding:28px;">Поки що немає записів історії.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

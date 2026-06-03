@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Контакти та компанії{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+        <h1 class="crm-title">Клієнтська база</h1>
+        <div class="crm-subtitle">
+          Управління контактами та компаніями
+        </div>
+      </div>
+
+      <div class="crm-tabs">
+        <a class="crm-tab {% if tab == 'contacts' %}active{% endif %}"
+           href="{{ url_for('panel2', tab='contacts') }}">
+          Контакти
+        </a>
+
+        <a class="crm-tab {% if tab == 'companies' %}active{% endif %}"
+           href="{{ url_for('panel2', tab='companies') }}">
+          Компанії
+        </a>
+      </div>
+
+      <div>
+        {% if tab == 'companies' %}
+          <a class="button wide"
+             href="{{ url_for('panel2_company_create') }}">
+            + Нова компанія
+          </a>
+        {% else %}
+          <a class="button wide"
+             href="{{ url_for('panel2_contact_create') }}">
+            + Новий контакт
+          </a>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <form method="get"
+          action="{{ url_for('panel2') }}"
+          class="crm-search">
+
+      <input type="hidden" name="tab" value="{{ tab }}">
+
+      <input type="text"
+             name="q"
+             placeholder="Пошук..."
+             value="{{ q }}">
+
+      <select name="manager_id">
+        <option value="">Відповідальний менеджер (всі)</option>
+
+        {% for u in users %}
+          <option value="{{ u.id }}"
+            {% if manager_id and manager_id|int == u.id %}selected{% endif %}>
+            {{ u.first_name }} {{ u.last_name }}
+          </option>
+        {% endfor %}
+      </select>
+
+      <button class="button">Пошук</button>
+    </form>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% if tab == 'companies' %}
+
+      <div class="crm-table-wrapper">
+        <table class="crm-table">
+
+          <thead>
+            <tr>
+              <th>Назва</th>
+              <th>Веб</th>
+              <th>Адреса</th>
+              <th>Відповідальний</th>
+              <th>Контакти</th>
+              <th>Дії</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            {% for c in companies %}
+              <tr>
+
+                <td>
+                  <strong>{{ c.name }}</strong>
+                </td>
+
+                <td>
+                  {{ c.website or '—' }}
+                </td>
+
+                <td>
+                  {{ c.address or '—' }}
+                </td>
+
+                <td>
+                  {% for u in users %}
+                    {% if u.id == c.responsible_user_id %}
+                      {{ u.first_name }} {{ u.last_name }}
+                    {% endif %}
+                  {% endfor %}
+                </td>
+
+                <td>
+                  <a class="icon-button view"
+                     href="{{ url_for('panel2_company_view', company_id=c.id) }}"
+                     title="Переглянути">
+                    <span class="icon-view" aria-hidden="true"></span>
+                    <span class="visually-hidden">Переглянути</span>
+                  </a>
+                </td>
+
+                <td>
+                  <div class="crm-actions">
+
+                    <a class="icon-button"
+                     href="{{ url_for('panel2_company_edit', company_id=c.id) }}"
+                     title="Редагувати">
+                    <span class="icon-edit" aria-hidden="true"></span>
+                    <span class="visually-hidden">Редагувати</span>
+                  </a>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            {% else %}
+
+              <tr>
+                <td colspan="6">
+                  <div class="crm-empty">
+                    Немає компаній
+                  </div>
+                </td>
+              </tr>
+
+            {% endfor %}
+
+          </tbody>
+        </table>
+      </div>
+
+    {% else %}
+
+      <div class="crm-table-wrapper">
+        <table class="crm-table">
+
+          <thead>
+            <tr>
+              <th>Ім'я</th>
+              <th>Прізвище</th>
+              <th>Компанія</th>
+              <th>Посада</th>
+              <th>Telegram</th>
+              <th>Менеджер</th>
+              <th>Останній контакт</th>
+              <th>Дії</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            {% for c in contacts %}
+              <tr>
+
+                <td>
+                  <strong>{{ c.first_name }}</strong>
+                </td>
+
+                <td>
+                  {{ c.last_name }}
+                </td>
+
+                <td>
+                  {{ c.company_name or '—' }}
+                </td>
+
+                <td>
+                  {{ c.position or '—' }}
+                </td>
+
+                <td>
+                  {{ c.telegram_handle or '—' }}
+                </td>
+
+                <td>
+                  {{ c.manager_first_name }} {{ c.manager_last_name }}
+                </td>
+
+                <td>
+                  {% if c.last_interaction_at %}
+                    <div>
+                      {{ c.last_interaction_at }}
+                    </div>
+
+                    <small style="color:#64748b;">
+                      {{ c.last_interaction_type }}
+                      {% if c.last_interaction_status %}
+                        ({{ c.last_interaction_status }})
+                      {% endif %}
+                    </small>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  <div class="crm-actions">
+
+                    <a class="icon-button view"
+                     href="{{ url_for('panel2_contact_view', contact_id=c.id) }}"
+                     title="Переглянути">
+                    <span class="icon-view" aria-hidden="true"></span>
+                    <span class="visually-hidden">Переглянути</span>
+                  </a>
+
+                    <a class="icon-button"
+                     href="{{ url_for('panel2_contact_edit', contact_id=c.id) }}"
+                     title="Редагувати">
+                    <span class="icon-edit" aria-hidden="true"></span>
+                    <span class="visually-hidden">Редагувати</span>
+                  </a>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            {% else %}
+
+              <tr>
+                <td colspan="8">
+                  <div class="crm-empty">
+                    Немає контактів
+                  </div>
+                </td>
+              </tr>
+
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+      </div>
+
+    {% endif %}
+
+    <a class="logout" href="{{ url_for('index') }}">
+      ← Назад на головну
+    </a>
+
+  </div>
+</div>
+
+{% endblock %}

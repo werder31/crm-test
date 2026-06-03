@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Форма препарату{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">{% if product %}Редагування препарату{% else %}Новий препарат{% endif %}</h1>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('products_list') }}">Назад</a>
+      </div>
+    </div>
+
+    <form method="post">
+      <div style="padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label>Назва</label>
+          <input name="name" value="{{ product.name if product }}" required>
+        </div>
+        <div>
+          <label>Міжнародна назва</label>
+          <input name="international_name" value="{{ product.international_name if product }}">
+        </div>
+        <div>
+          <label>Виробник (оберіть зі списку)</label>
+          <select name="manufacturer_id">
+            <option value="">-</option>
+            {% for m in manufacturers %}
+              <option value="{{ m.id }}" {% if product and product.manufacturer_id==m.id %}selected{% endif %}>{{ m.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Виробник (в тексті)</label>
+          <input name="manufacturer_name" value="{{ product.manufacturer_name if product }}">
+        </div>
+
+        <div>
+          <label>Форма</label>
+          <input name="form" value="{{ product.form if product }}">
+        </div>
+        <div>
+          <label>Дозування</label>
+          <input name="dosage" value="{{ product.dosage if product }}">
+        </div>
+
+        <div>
+          <label>Упаковка</label>
+          <input name="packaging" value="{{ product.packaging if product }}">
+        </div>
+        <div>
+          <label>Штрихкод</label>
+          <input name="barcode" value="{{ product.barcode if product }}">
+        </div>
+
+        <div>
+          <label>Реєстраційний номер</label>
+          <input name="registration_number" value="{{ product.registration_number if product }}">
+        </div>
+        <div>
+          <label>Температура зберігання</label>
+          <input name="storage_temperature" value="{{ product.storage_temperature if product }}">
+        </div>
+        <div>
+          <label>Дефолтна ціна</label>
+          <input name="default_price" type="number" step="0.01" value="{{ '%.2f'|format(product.default_price or 0) if product else '0.00' }}">
+        </div>
+
+        <div style="grid-column:1 / -1;">
+          <label>Нотатки</label>
+          <textarea name="notes">{{ product.notes if product }}</textarea>
+        </div>
+      </div>
+
+      <div style="padding:18px;">
+        <button class="button" type="submit">Зберегти</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

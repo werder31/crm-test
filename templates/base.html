@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Клієнтська база{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <div class="app-shell {% if not username %}unauthenticated{% endif %}">
+      {% if username %}
+        <aside class="app-sidebar">
+          <div class="sidebar-header">
+            <div class="header-info">
+              <span class="header-icon" aria-hidden="true">i</span>
+              <div>
+                <p class="header-title">Інформаційна панель</p>
+                <p class="header-subtitle">Меню збоку</p>
+              </div>
+            </div>
+          </div>
+
+          <nav class="sidebar-nav" aria-label="Головне меню">
+            <a class="nav-item {% if current_endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Головна</a>
+            <a class="nav-item {% if current_endpoint in ['panel1', 'panel1_create', 'panel1_edit', 'panel1_copy', 'panel1_view'] %}active{% endif %}" href="{{ url_for('panel1') }}">Задачі</a>
+            <a class="nav-item {% if current_endpoint in ['panel2', 'panel2_contact_create', 'panel2_contact_edit', 'panel2_contact_view', 'panel2_company_create', 'panel2_company_edit', 'panel2_company_view'] %}active{% endif %}" href="{{ url_for('panel2') }}">Клієнтська база</a>
+            <a class="nav-item {% if current_endpoint in ['panel3', 'panel3_contract_create', 'panel3_contract_edit', 'panel3_contract_view'] %}active{% endif %}" href="{{ url_for('panel3') }}">Договірні відносини</a>
+
+            <div class="nav-group {% if current_endpoint in ['inventory_stock', 'inventory_receipt', 'inventory_shipment', 'inventory_transfer', 'inventory_reserve', 'inventory_warehouses'] %}open{% endif %}">
+              <button type="button" class="nav-group-toggle {% if current_endpoint in ['inventory_stock', 'inventory_receipt', 'inventory_shipment', 'inventory_transfer', 'inventory_reserve', 'inventory_warehouses'] %}active{% endif %}">
+                <span>Склад</span>
+                <span class="toggle-arrow">▾</span>
+              </button>
+              <div class="nav-group-children">
+                <a class="nav-child-link {% if current_endpoint == 'inventory_stock' %}active{% endif %}" href="{{ url_for('inventory_stock') }}">Залишки</a>
+                <a class="nav-child-link {% if current_endpoint == 'inventory_receipt' %}active{% endif %}" href="{{ url_for('inventory_receipt') }}">Прихід</a>
+                <a class="nav-child-link {% if current_endpoint == 'inventory_shipment' %}active{% endif %}" href="{{ url_for('inventory_shipment') }}">Відвантаження</a>
+                <a class="nav-child-link {% if current_endpoint == 'inventory_transfer' %}active{% endif %}" href="{{ url_for('inventory_transfer') }}">Переміщення</a>
+                <a class="nav-child-link {% if current_endpoint == 'inventory_reserve' %}active{% endif %}" href="{{ url_for('inventory_reserve') }}">Резерви</a>
+                <a class="nav-child-link {% if current_endpoint == 'inventory_warehouses' %}active{% endif %}" href="{{ url_for('inventory_warehouses') }}">Склади / локації</a>
+              </div>
+            </div>
+
+            <div class="nav-group {% if current_endpoint in ['orders_list', 'orders_new', 'orders_view', 'products_list', 'products_create', 'products_edit', 'products_view', 'pricing_list', 'pricing_create', 'pricing_edit', 'pricing_view', 'pharma_documents', 'pharma_documents_new', 'pharma_document_view', 'pharma_ar', 'pharma_ar_view'] %}open{% endif %}">
+              <button type="button" class="nav-group-toggle {% if current_endpoint in ['orders_list', 'orders_new', 'orders_view', 'products_list', 'products_create', 'products_edit', 'products_view', 'pricing_list', 'pricing_create', 'pricing_edit', 'pricing_view', 'pharma_documents', 'pharma_documents_new', 'pharma_document_view', 'pharma_ar', 'pharma_ar_view'] %}active{% endif %}">
+                <span>Товар</span>
+                <span class="toggle-arrow">▾</span>
+              </button>
+              <div class="nav-group-children">
+                <a class="nav-child-link {% if current_endpoint in ['orders_list', 'orders_new', 'orders_view'] %}active{% endif %}" href="{{ url_for('orders_list') }}">Замовлення</a>
+                <a class="nav-child-link {% if current_endpoint in ['products_list', 'products_create', 'products_edit', 'products_view'] %}active{% endif %}" href="{{ url_for('products_list') }}">Каталог препаратів</a>
+                <a class="nav-child-link {% if current_endpoint in ['pricing_list', 'pricing_create', 'pricing_edit', 'pricing_view'] %}active{% endif %}" href="{{ url_for('pricing_list') }}">Прайси</a>
+                <a class="nav-child-link {% if current_endpoint in ['pharma_documents', 'pharma_documents_new', 'pharma_document_view'] %}active{% endif %}" href="{{ url_for('pharma_documents') }}">Документи</a>
+                <a class="nav-child-link {% if current_endpoint in ['pharma_ar', 'pharma_ar_view'] %}active{% endif %}" href="{{ url_for('pharma_ar') }}">Дебіторка</a>
+              </div>
+            </div>
+
+            {% if role == 'admin' %}
+              <a class="nav-item {% if current_endpoint in ['pharma_alerts', 'pharma_alert_settings'] %}active{% endif %}" href="{{ url_for('pharma_alerts') }}">Оповіщення{% if unread_alerts and unread_alerts>0 %} <span class="badge">{{ unread_alerts }}</span>{% endif %}</a>
+            {% endif %}
+          </nav>
+
+          <div class="profile-menu">
+            <button class="profile-trigger" type="button" aria-haspopup="true" aria-expanded="false">
+              <span class="profile-icon" aria-hidden="true">{{ username[0]|upper if username else 'U' }}</span>
+              <span class="profile-label">Профіль</span>
+            </button>
+            <div class="profile-dropdown">
+              <p class="profile-name">{{ username }}</p>
+              <p class="profile-detail">Логін: {{ username }}</p>
+              <p class="profile-detail">ID: {{ user_id }}</p>
+              {% if role == 'admin' %}
+                <p class="profile-detail">Адміністративні налаштування</p>
+                <a class="button secondary logout-inline" href="{{ url_for('manage_users') }}">Керування користувачами</a>
+                <a class="button secondary logout-inline" href="{{ url_for('import_settings') }}">Імпорт даних</a>
+                <a class="button secondary logout-inline" href="{{ url_for('pharma_alert_settings') }}">SMTP / налаштування</a>
+              {% endif %}
+              <a class="button secondary logout-inline" href="{{ url_for('change_password') }}">Змінити пароль</a>
+              <a class="button secondary logout-inline" href="{{ url_for('logout') }}">Вийти</a>
+            </div>
+          </div>
+        </aside>
+      {% endif %}
+
+      <main class="app-main {% if not username %}unauthenticated{% endif %}">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.nav-group-toggle').forEach(function(button) {
+    button.addEventListener('click', function() {
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<!-- Profile menu click fix -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const profileBlocks = document.querySelectorAll('.profile-menu, .user-profile, .profile-wrapper');
+
+  profileBlocks.forEach(function(block) {
+    const trigger = block.querySelector('button, .profile-button, .profile-toggle, a');
+    const menu = block.querySelector('.profile-dropdown, .user-dropdown, .profile-panel');
+
+    if (!trigger || !menu) return;
+
+    trigger.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      block.classList.toggle('open');
+    });
+
+    menu.addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+  });
+
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.profile-menu.open, .user-profile.open, .profile-wrapper.open').forEach(function(block) {
+      block.classList.remove('open');
+    });
+  });
+});
+</script>
+
+
+<script>
+(function () {
+  function setFiles(input, files) {
+    const dataTransfer = new DataTransfer();
+
+    Array.from(files || []).forEach(function (file) {
+      dataTransfer.items.add(file);
+    });
+
+    input.files = dataTransfer.files;
+  }
+
+  function renderFiles(dropzone) {
+    const input = dropzone.querySelector('input[type="file"]');
+    const selectedFiles = dropzone.querySelector('.selected-files');
+
+    if (!input || !selectedFiles) {
+      return;
+    }
+
+    const files = Array.from(input.files || []);
+
+    if (!files.length) {
+      selectedFiles.textContent = 'Файли ще не вибрані';
+      return;
+    }
+
+    selectedFiles.innerHTML = files
+      .map(function (file) {
+        return '<div class="selected-file-item">' + file.name + '</div>';
+      })
+      .join('');
+  }
+
+  function initFileDropzones() {
+    document.querySelectorAll('.js-file-dropzone').forEach(function (dropzone) {
+      if (dropzone.dataset.dropzoneReady === '1') {
+        return;
+      }
+
+      dropzone.dataset.dropzoneReady = '1';
+
+      const input = dropzone.querySelector('input[type="file"]');
+
+      if (!input) {
+        return;
+      }
+
+      input.addEventListener('change', function () {
+        renderFiles(dropzone);
+      });
+
+      ['dragenter', 'dragover'].forEach(function (eventName) {
+        dropzone.addEventListener(eventName, function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          dropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'dragend'].forEach(function (eventName) {
+        dropzone.addEventListener(eventName, function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+
+          if (!dropzone.contains(event.relatedTarget)) {
+            dropzone.classList.remove('is-dragover');
+          }
+        });
+      });
+
+      dropzone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        dropzone.classList.remove('is-dragover');
+
+        const droppedFiles = event.dataTransfer && event.dataTransfer.files;
+
+        if (!droppedFiles || !droppedFiles.length) {
+          return;
+        }
+
+        setFiles(input, droppedFiles);
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        renderFiles(dropzone);
+      });
+
+      renderFiles(dropzone);
+    });
+  }
+
+  function parseDateInputValue(value) {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return null;
+    }
+
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return date;
+  }
+
+  function validateDateRangeForm(form) {
+    const startField = form.querySelector('[data-date-range-start]');
+    const endField = form.querySelector('[data-date-range-end]');
+
+    if (!startField || !endField) {
+      return true;
+    }
+
+    const startValue = startField.value;
+    const endValue = endField.value;
+
+    if (!startValue || !endValue) {
+      startField.setCustomValidity('');
+      endField.setCustomValidity('');
+      return true;
+    }
+
+    const startDate = parseDateInputValue(startValue);
+    const endDate = parseDateInputValue(endValue);
+
+    if (!startDate || !endDate) {
+      startField.setCustomValidity('');
+      endField.setCustomValidity('');
+      return true;
+    }
+
+    if (startDate.getTime() > endDate.getTime()) {
+      startField.setCustomValidity('Початкова дата не може бути пізнішою за кінцеву.');
+      endField.setCustomValidity('Кінцева дата не може бути ранішою за початкову.');
+      return false;
+    }
+
+    startField.setCustomValidity('');
+    endField.setCustomValidity('');
+    return true;
+  }
+
+  function validateDateOrderForm(form) {
+    let isValid = true;
+
+    form.querySelectorAll('[data-date-order]').forEach(function (field) {
+      const targetName = field.getAttribute('data-date-order');
+      const targetField = form.querySelector('[name="' + targetName + '"]');
+
+      if (!field.value || !targetField || !targetField.value) {
+        field.setCustomValidity('');
+        return;
+      }
+
+      const fieldDate = parseDateInputValue(field.value);
+      const targetDate = parseDateInputValue(targetField.value);
+
+      if (!fieldDate || !targetDate) {
+        field.setCustomValidity('');
+        return;
+      }
+
+      if (fieldDate.getTime() < targetDate.getTime()) {
+        field.setCustomValidity(field.getAttribute('data-date-order-message') || 'Дата не може бути ранішою за дозволену.');
+        isValid = false;
+      } else {
+        field.setCustomValidity('');
+      }
+    });
+
+    return isValid;
+  }
+
+  function initDateValidation() {
+    document.querySelectorAll('form').forEach(function (form) {
+      const hasDateRangeFields = !!form.querySelector('[data-date-range-start],[data-date-range-end]');
+      const hasDateOrderFields = !!form.querySelector('[data-date-order]');
+
+      if (!hasDateRangeFields && !hasDateOrderFields) {
+        return;
+      }
+
+      form.addEventListener('submit', function (event) {
+        if (!validateDateRangeForm(form) || !validateDateOrderForm(form)) {
+          event.preventDefault();
+        }
+      });
+
+      form.querySelectorAll('[data-date-range-start],[data-date-range-end],[data-date-order]').forEach(function (field) {
+        field.addEventListener('input', function () {
+          field.setCustomValidity('');
+          validateDateRangeForm(form);
+          validateDateOrderForm(form);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('dragover', function (event) {
+    if (event.target.closest('.js-file-dropzone')) {
+      event.preventDefault();
+    }
+  });
+
+  document.addEventListener('drop', function (event) {
+    if (!event.target.closest('.js-file-dropzone')) {
+      event.preventDefault();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      initFileDropzones();
+      initDateValidation();
+    });
+  } else {
+    initFileDropzones();
+    initDateValidation();
+  }
+
+  window.initFileDropzones = initFileDropzones;
+})();
+</script>
+
+<script>
+(function () {
+  const shouldCloseAfterSave = {{ (request.args.get('post_save_close') == '1') | tojson }};
+  const shouldShowSuccessToast = {{ (request.args.get('post_save_success') == '1') | tojson }};
+  const postSaveReturnTo = {{ (request.args.get('post_save_return_to') or '') | tojson }};
+
+  function cleanPostSaveParams() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('post_save_close');
+    url.searchParams.delete('post_save_success');
+    url.searchParams.delete('post_save_return_to');
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  function getNormalizedUrl(urlString) {
+    const url = new URL(urlString, window.location.origin);
+    url.searchParams.delete('post_save_close');
+    url.searchParams.delete('post_save_success');
+    url.searchParams.delete('post_save_return_to');
+    return url.toString();
+  }
+
+
+  if (shouldCloseAfterSave && postSaveReturnTo) {
+    const targetUrl = new URL(postSaveReturnTo, window.location.origin);
+
+    if (window.opener && !window.opener.closed) {
+      window.opener.location.assign(targetUrl.toString());
+      window.close();
+      return;
+    }
+
+    if (getNormalizedUrl(window.location.href) !== getNormalizedUrl(targetUrl.toString())) {
+      window.location.assign(targetUrl.toString());
+      return;
+    }
+  }
+  if (shouldShowSuccessToast) {
+    const toast = document.createElement('div');
+    toast.className = 'post-save-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.innerHTML = '<div class="post-save-toast__title">Запис успішно створено</div><div class="post-save-toast__body">Тепер ви можете продовжити роботу.</div>';
+    document.body.appendChild(toast);
+
+    window.setTimeout(function () {
+      toast.remove();
+    }, 4200);
+  }
+
+  cleanPostSaveParams();
+})();
+</script>
+
+</body>
+</html>

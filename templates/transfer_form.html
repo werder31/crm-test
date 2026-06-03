@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Форма переміщення{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Переміщення між складами</h1>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('inventory_stock') }}">Залишки</a>
+      </div>
+    </div>
+
+    <form method="post" style="padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label>Препарат</label>
+        <select name="product_id">
+          {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Звідки (склад)</label>
+        <select name="from_warehouse_id">
+          {% for w in warehouses %}
+            <option value="{{ w.id }}">{{ w.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Куди (склад)</label>
+        <select name="to_warehouse_id">
+          {% for w in warehouses %}
+            <option value="{{ w.id }}">{{ w.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Кількість</label>
+        <input name="quantity" type="number" step="0.01" min="0" required>
+      </div>
+
+      <div style="grid-column:1 / -1;">
+        <label>Нотатки</label>
+        <textarea name="notes"></textarea>
+      </div>
+
+      <div style="grid-column:1 / -1;">
+        <button class="button" type="submit">Перемістити</button>
+      </div>
+    </form>
+
+    <div style="padding:18px; border-top:1px solid #e8eef7;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0; font-size:20px;">Історія переміщень</h2>
+          <p style="margin:4px 0 0; color:#64748b;">Сортування: натисніть на заголовок таблиці.</p>
+        </div>
+      </div>
+      <div class="crm-table-wrapper">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th><a href="{{ url_for('inventory_transfer', sort_by='performed_at', sort_dir=('asc' if history_sort_by == 'performed_at' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Дата{% if history_sort_by == 'performed_at' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_transfer', sort_by='movement_type', sort_dir=('asc' if history_sort_by == 'movement_type' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Операція{% if history_sort_by == 'movement_type' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_transfer', sort_by='product_name', sort_dir=('asc' if history_sort_by == 'product_name' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Препарат{% if history_sort_by == 'product_name' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_transfer', sort_by='quantity', sort_dir=('asc' if history_sort_by == 'quantity' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Кількість{% if history_sort_by == 'quantity' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_transfer', sort_by='warehouse', sort_dir=('asc' if history_sort_by == 'warehouse' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Склад{% if history_sort_by == 'warehouse' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th>Звідки</th>
+              <th>Куди</th>
+              <th>Нотатки</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+              <tr>
+                <td>{{ item.performed_at }}</td>
+                <td>Переміщення</td>
+                <td>{{ item.product_name or '-' }}</td>
+                <td>{{ '%.4f'|format(item.quantity|float) }}</td>
+                <td>{{ item.to_warehouse_name or item.from_warehouse_name or '-' }}</td>
+                <td>{{ item.from_warehouse_name or '-' }}</td>
+                <td>{{ item.to_warehouse_name or '-' }}</td>
+                <td>{{ item.notes or '-' }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="8" style="text-align:center; color:#64748b; padding:28px;">Поки що немає записів історії.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

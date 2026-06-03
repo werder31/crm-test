@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Новий документ{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Новий фармацевтичний документ</h1>
+        <div class="crm-subtitle">Створіть рахунок, ТТН, акт або інший документ для роботи з клієнтом.</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('pharma_documents') }}">Повернутися</a>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('pharma_documents_new') }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
+        <div>
+          <label for="doc_type">Тип документа</label>
+          <select id="doc_type" name="doc_type" required>
+            <option value="invoice">Рахунок-фактура</option>
+            <option value="waybill">ТТН</option>
+            <option value="delivery_note">Видаткова накладна</option>
+            <option value="act">Акт</option>
+            <option value="return">Повернення</option>
+            <option value="contract">Договір</option>
+            <option value="addendum">Додаткова угода</option>
+            <option value="account">Рахунок</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="doc_number">Номер документа</label>
+          <input id="doc_number" name="doc_number" required>
+        </div>
+
+        <div>
+          <label for="company_id">Компанія</label>
+          <select id="company_id" name="company_id">
+            <option value="">— без прив'язки —</option>
+            {% for company in companies %}
+              <option value="{{ company.id }}">{{ company.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="order_id">Замовлення</label>
+          <select id="order_id" name="order_id">
+            <option value="">— не прив'язувати —</option>
+            {% for order in orders %}
+              <option value="{{ order.id }}">{{ order.order_number }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="status">Статус</label>
+          <select id="status" name="status">
+            <option value="Draft">Чернетка</option>
+            <option value="Issued">Підготовлено</option>
+            <option value="Paid">Оплачено</option>
+            <option value="Cancelled">Скасовано</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="due_date">Термін оплати</label>
+          <input id="due_date" name="due_date" type="date">
+        </div>
+
+        <div>
+          <label for="currency">Валюта</label>
+          <input id="currency" name="currency" value="UAH">
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <label for="notes">Нотатки</label>
+        <textarea id="notes" name="notes" placeholder="Додаткові примітки до документа"></textarea>
+      </div>
+
+      <h2 style="margin-top:24px;">Позиції документа</h2>
+      <div style="display:grid;gap:14px;">
+        {% for idx in range(1, 6) %}
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;background:#f8fafc;padding:16px;border-radius:18px;">
+            <div>
+              <label>Товар</label>
+              <select name="product_{{ idx }}">
+                <option value="">— оберіть товар —</option>
+                {% for product in products %}
+                  <option value="{{ product.id }}">{{ product.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>Кількість</label>
+              <input type="number" step="0.001" min="0" name="quantity_{{ idx }}" placeholder="0">
+            </div>
+            <div>
+              <label>Ціна</label>
+              <input type="number" step="0.01" min="0" name="price_{{ idx }}" placeholder="0.00">
+            </div>
+            <div>
+              <label>Примітка</label>
+              <input type="text" name="item_note_{{ idx }}" placeholder="Нотатка">
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="form-actions">
+        <button class="button" type="submit">Зберегти документ</button>
+        <a class="button" href="{{ url_for('pharma_documents') }}">Скасувати</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

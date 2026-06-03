@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Перегляд замовлення {{ order.order_number }}{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="alerts">{% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Замовлення {{ order.order_number }}</h1>
+        <div class="crm-subtitle">Компанія: {{ order.company_name or '---' }} • Статус: {{ order.status }}</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('orders_list') }}">Повернутися</a>
+        {% if can_edit_order %}<a class="button" href="{{ url_for('orders_edit', order_id=order.id) }}">Редагувати</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-box"><p><strong>Сума:</strong> {{ order.total_amount }} {{ order.currency }}</p></div>
+      <div class="detail-box"><p><strong>Дата:</strong> {{ order.created_at }}</p></div>
+      <div class="detail-box"><p><strong>Нотатки:</strong> {{ order.notes or '—' }}</p></div>
+    </div>
+
+    <h2 class="section-title">Товари</h2>
+    <div class="crm-table-wrapper">
+      <table class="crm-table">
+        <thead><tr><th>Продукт</th><th>Кількість</th><th>Ціна</th><th>Разом</th></tr></thead>
+        <tbody>
+          {% for item in items %}
+            <tr><td>{{ item.product_name }}</td><td>{{ item.quantity }}</td><td>{{ item.unit_price }}</td><td>{{ item.line_total }}</td></tr>
+          {% else %}<tr><td colspan="4"><div class="crm-empty">Товарів немає.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title">Операції з запасами</h2>
+    <div class="crm-table-wrapper">
+      <table class="crm-table">
+        <thead><tr><th>Тип</th><th>Продукт</th><th>Кількість</th><th>З складу</th><th>На склад</th><th>Нотатки</th><th>Дата</th></tr></thead>
+        <tbody>
+          {% for movement in movements %}
+            <tr>
+              <td>{{ movement.movement_type }}</td>
+              <td>{{ movement.product_name or movement.product_id }}</td>
+              <td>{{ movement.quantity }}</td>
+              <td>{{ movement.from_warehouse_name or movement.from_warehouse_id or '—' }}</td>
+              <td>{{ movement.to_warehouse_name or movement.to_warehouse_id or '—' }}</td>
+              <td>{{ movement.notes or '—' }}</td>
+              <td>{{ movement.performed_at }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7"><div class="crm-empty">Операцій з запасами для цього замовлення ще немає.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title">Історія статусів</h2>
+    <div class="crm-table-wrapper">
+      <table class="crm-table">
+        <thead><tr><th>Дата</th><th>З</th><th>В</th><th>Ким</th><th>Нотатки</th></tr></thead>
+        <tbody>
+          {% for row in history %}
+            <tr><td>{{ row.changed_at }}</td><td>{{ row.from_status }}</td><td>{{ row.to_status }}</td><td>{{ row.changed_by_name or '---' }}</td><td>{{ row.notes or '—' }}</td></tr>
+          {% else %}<tr><td colspan="5"><div class="crm-empty">Історія відсутня.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title">Змінити статус</h2>
+    <form method="post" action="{{ url_for('orders_change_status', order_id=order.id) }}" class="form-grid" style="max-width:720px;">
+      <div>
+        <label>Новий статус</label>
+        <select name="status" required>
+          {% set transitions = {'Draft': ['Approved','Cancelled'],'Approved': ['Reserved','Cancelled'],'Reserved': ['Shipped','Cancelled'],'Shipped': ['Delivered','Cancelled'],'Delivered': ['Closed'],'Closed': [],'Cancelled': []} %}
+          {% for status in transitions[order.status] %}<option value="{{ status }}">{{ status }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label>Нотатки до зміни</label><textarea name="notes"></textarea></div>
+      <div style="align-self:end;"><button class="button" type="submit" {% if not transitions[order.status] %}disabled{% endif %}>Застосувати</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

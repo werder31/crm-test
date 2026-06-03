@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if form_mode == 'edit' %}
+Редагувати користувача
+{% else %}
+Новий користувач
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card" style="max-width:760px;">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          {% if form_mode == 'edit' %}
+            Редагувати користувача
+          {% else %}
+            Новий користувач
+          {% endif %}
+        </h1>
+
+        <div class="crm-subtitle">
+          Управління обліковим записом, роллю та статусом користувача
+        </div>
+
+      </div>
+
+      <div class="crm-actions">
+        <a class="button secondary wide"
+           href="{{ url_for('manage_users') }}">
+          Назад
+        </a>
+      </div>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post"
+          action="{% if form_mode == 'edit' %}{{ url_for('edit_user', user_id=user.id) }}{% else %}{{ url_for('new_user') }}{% endif %}">
+
+      <div style="
+        padding:18px;
+        border-radius:18px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+        margin-bottom:18px;
+      ">
+
+        <h2 style="margin:0 0 16px;font-size:20px;">
+          Основна інформація
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:14px;
+        ">
+
+          <div>
+            <label for="username">Логін</label>
+            <input id="username"
+                   name="username"
+                   type="text"
+                   value="{{ user.username if user else '' }}"
+                   {% if form_mode == 'edit' %}readonly{% endif %}
+                   required>
+          </div>
+
+          <div>
+            <label for="email">Email</label>
+            <input id="email"
+                   name="email"
+                   type="email"
+                   value="{{ user.email if user else '' }}"
+                   required>
+          </div>
+
+          <div>
+            <label for="first_name">Ім'я</label>
+            <input id="first_name"
+                   name="first_name"
+                   type="text"
+                   value="{{ user.first_name if user else '' }}"
+                   required>
+          </div>
+
+          <div>
+            <label for="last_name">Прізвище</label>
+            <input id="last_name"
+                   name="last_name"
+                   type="text"
+                   value="{{ user.last_name if user else '' }}"
+                   required>
+          </div>
+
+        </div>
+
+      </div>
+
+      <div style="
+        padding:18px;
+        border-radius:18px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+        margin-bottom:18px;
+      ">
+
+        <h2 style="margin:0 0 16px;font-size:20px;">
+          Доступ
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:14px;
+        ">
+
+          <div>
+            <label for="role">Роль</label>
+
+            <select id="role" name="role">
+              <option value="user"
+                {% if user is none or user.role == 'user' %}selected{% endif %}>
+                Користувач
+              </option>
+
+              <option value="admin"
+                {% if user and user.role == 'admin' %}selected{% endif %}>
+                Адміністратор
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label for="password">
+              Пароль
+              {% if form_mode == 'edit' %}
+                <span style="color:#64748b;font-weight:400;">
+                  (не заповнюйте, якщо не змінюєте)
+                </span>
+              {% endif %}
+            </label>
+
+            <input id="password"
+                   name="password"
+                   type="password"
+                   {% if form_mode == 'new' %}required{% endif %}>
+          </div>
+
+        </div>
+
+      </div>
+
+      <div style="
+        padding:18px;
+        border-radius:18px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+        margin-bottom:18px;
+      ">
+
+        <h2 style="margin:0 0 16px;font-size:20px;">
+          Статус користувача
+        </h2>
+
+        <style>
+          .user-status-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+          }
+
+          .user-status-option {
+            position: relative;
+            cursor: pointer;
+            display: block;
+          }
+
+          .user-status-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+          }
+
+          .user-status-card {
+            min-height: 82px;
+            padding: 16px 18px;
+            border-radius: 18px;
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            transition: all .2s ease;
+          }
+
+          .user-status-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+          }
+
+          .user-status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+          }
+
+          .user-status-title {
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 2px;
+          }
+
+          .user-status-subtitle {
+            font-size: 13px;
+            color: #64748b;
+          }
+
+          .user-status-option:hover .user-status-card {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08);
+          }
+
+          .user-status-option.active input:checked + .user-status-card {
+            border-color: #22c55e;
+            background: #ecfdf5;
+            box-shadow: 0 14px 30px rgba(34, 197, 94, 0.14);
+          }
+
+          .user-status-option.disabled input:checked + .user-status-card {
+            border-color: #ef4444;
+            background: #fef2f2;
+            box-shadow: 0 14px 30px rgba(239, 68, 68, 0.12);
+          }
+
+          .user-status-option.active .user-status-dot {
+            background: #22c55e;
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, .15);
+          }
+
+          .user-status-option.disabled .user-status-dot {
+            background: #ef4444;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, .15);
+          }
+
+          @media (max-width: 720px) {
+            .user-status-toggle {
+              grid-template-columns: 1fr;
+            }
+          }
+        </style>
+
+        <div class="user-status-toggle">
+
+          <label class="user-status-option active">
+
+            <input type="radio"
+                   name="status"
+                   value="active"
+                   {% if user is none or user.status == 'active' %}checked{% endif %}>
+
+            <div class="user-status-card">
+
+              <div class="user-status-content">
+
+                <div class="user-status-dot"></div>
+
+                <div>
+                  <div class="user-status-title">
+                    Активний
+                  </div>
+
+                  <div class="user-status-subtitle">
+                    Користувач має доступ
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </label>
+
+          <label class="user-status-option disabled">
+
+            <input type="radio"
+                   name="status"
+                   value="disabled"
+                   {% if user and user.status == 'disabled' %}checked{% endif %}>
+
+            <div class="user-status-card">
+
+              <div class="user-status-content">
+
+                <div class="user-status-dot"></div>
+
+                <div>
+                  <div class="user-status-title">
+                    Вимкнений
+                  </div>
+
+                  <div class="user-status-subtitle">
+                    Доступ заблокований
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </label>
+
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button type="submit" class="button">
+          {% if form_mode == 'edit' %}
+            Зберегти зміни
+          {% else %}
+            Створити користувача
+          {% endif %}
+        </button>
+
+        <a class="button secondary"
+           href="{{ url_for('manage_users') }}">
+          Скасувати
+        </a>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+{% endblock %}

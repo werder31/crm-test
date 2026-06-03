@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Налаштування оповіщень та SMTP{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <h1>Налаштування оповіщень та SMTP</h1>
+    <form method="post" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label>Вікно 1 (дні)</label>
+        <input name="window1" type="number" value="{{ settings.window1 or 90 }}">
+      </div>
+      <div>
+        <label>Вікно 2 (дні)</label>
+        <input name="window2" type="number" value="{{ settings.window2 or 60 }}">
+      </div>
+      <div>
+        <label>Вікно 3 (дні)</label>
+        <input name="window3" type="number" value="{{ settings.window3 or 30 }}">
+      </div>
+      <div>
+        <label>Email отримувачі (кома-роздільник)</label>
+        <input name="email_to" value="{{ settings.email_to or '' }}">
+      </div>
+      <div>
+        <label>Увімкнути Email</label>
+        <select name="email_enabled">
+          <option value="1" {% if settings.email_enabled %}selected{% endif %}>Так</option>
+          <option value="0" {% if not settings.email_enabled %}selected{% endif %}>Ні</option>
+        </select>
+      </div>
+      <div>
+        <label>Slack webhook URL</label>
+        <input name="slack_webhook" value="{{ settings.slack_webhook or '' }}">
+      </div>
+      <div>
+        <label>Увімкнути Slack</label>
+        <select name="slack_enabled">
+          <option value="1" {% if settings.slack_enabled %}selected{% endif %}>Так</option>
+          <option value="0" {% if not settings.slack_enabled %}selected{% endif %}>Ні</option>
+        </select>
+      </div>
+
+      <div>
+        <label>SMTP сервер</label>
+        <input name="smtp_host" value="{{ settings.smtp_host or '' }}" placeholder="smtp.example.com">
+      </div>
+      <div>
+        <label>SMTP порт</label>
+        <input name="smtp_port" type="number" value="{{ settings.smtp_port or 25 }}">
+      </div>
+      <div>
+        <label>SMTP користувач</label>
+        <input name="smtp_username" value="{{ settings.smtp_username or '' }}" placeholder="user@example.com">
+      </div>
+      <div>
+        <label>SMTP пароль</label>
+        <input name="smtp_password" type="password" value="{{ settings.smtp_password or '' }}">
+      </div>
+      <div>
+        <label>SMTP відправник</label>
+        <input name="smtp_from" value="{{ settings.smtp_from or '' }}" placeholder="noreply@example.com">
+      </div>
+      <div>
+        <label>Шифрування SMTP</label>
+        <select name="smtp_encryption">
+          <option value="none" {% if (settings.smtp_encryption or 'none') == 'none' %}selected{% endif %}>Без шифрування</option>
+          <option value="tls" {% if settings.smtp_encryption == 'tls' %}selected{% endif %}>TLS</option>
+          <option value="ssl" {% if settings.smtp_encryption == 'ssl' %}selected{% endif %}>SSL</option>
+        </select>
+      </div>
+
+      <div style="grid-column:1 / -1;">
+        <button class="button" type="submit">Зберегти</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

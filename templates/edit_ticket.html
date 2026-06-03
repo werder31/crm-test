@@ -1,0 +1,578 @@
+{% extends "base.html" %}
+
+{% block title %}Редагувати задачу{% endblock %}
+
+{% block content %}
+
+<style>
+  .ticket-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.25fr) minmax(310px, 0.75fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .ticket-panel {
+    padding: 18px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+  .ticket-panel.muted {
+    background: #f8fafc;
+  }
+  .ticket-panel-title {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .ticket-info-card {
+    padding: 16px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 16px;
+  }
+  .ticket-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ticket-meta-label {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 600;
+  }
+  .ticket-title-text {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+  .ticket-description-box {
+    padding: 18px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    min-height: 360px;
+  }
+  .ticket-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .ticket-status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ticket-meta-value {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .ticket-divider {
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .ticket-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ticket-mini-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ticket-assignee-search {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid #d8dde6;
+  }
+  .ticket-assignee-search input {
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+  .ticket-assignee-search input:focus {
+    box-shadow: none;
+  }
+  .ticket-selected-assignees {
+    min-height: 40px;
+    padding: 8px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+  }
+  .ticket-form-textarea {
+    min-height: 360px;
+    line-height: 1.7;
+  }
+  .ticket-comment-panel {
+    padding: 18px;
+    border-radius: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 18px;
+  }
+  .ticket-comments {
+    padding: 20px;
+    border-radius: 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+  .ticket-comment-item {
+    padding: 16px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  @media (max-width: 960px) {
+    .ticket-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Редагувати задачу</h1>
+        <div class="crm-subtitle">
+          Оновлення інформації, статусу, відповідальних користувачів та вкладень
+        </div>
+      </div>
+
+      <div class="crm-actions">
+        <a class="button secondary wide"
+           href="{{ url_for('panel1', view=view) }}">
+          Назад
+        </a>
+        {% if can_delete_ticket %}
+          <form method="post"
+                action="{{ url_for('panel1_delete', ticket_id=ticket.id, view=view) }}"
+                style="display:inline-block;margin-left:10px;vertical-align:middle;">
+            <button type="submit"
+                    class="button secondary"
+                    onclick="return confirm('Ви впевнені, що хочете видалити цей тікет?');"
+                    style="background:#dc2626;color:#fff;border:none;">
+              Видалити тікет
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post"
+          action="{{ url_for('panel1_edit', ticket_id=ticket.id, view=view) }}"
+          enctype="multipart/form-data">
+
+      <input type="hidden" name="view" value="{{ view }}">
+      {% if ticket and ticket.updated_at %}
+        <input type="hidden" name="expected_updated_at" value="{{ ticket.updated_at.isoformat() }}">
+      {% endif %}
+
+      <div class="ticket-layout">
+
+        <div class="ticket-panel muted">
+          <h2 class="ticket-panel-title">Основна інформація</h2>
+
+          <label class="ticket-label" for="title">Тема</label>
+          <input id="title"
+                 name="title"
+                 type="text"
+                 value="{{ ticket.title }}"
+                 required
+                 style="font-size:17px;font-weight:700;"
+                 {% if not can_edit %}disabled{% endif %}>
+
+          <label class="ticket-label" for="description">Опис</label>
+          <textarea id="description"
+                    name="description"
+                    rows="8"
+                    class="ticket-form-textarea"
+                    {% if not can_edit %}disabled{% endif %}>{{ ticket.description }}</textarea>
+
+          <label class="ticket-label" for="comment">Додати коментар</label>
+          <textarea id="comment"
+                    name="comment"
+                    rows="4"
+                    placeholder="Напишіть коментар до тікета"></textarea>
+        </div>
+
+        <div class="ticket-sidebar">
+
+          <div class="ticket-panel">
+            <h2 class="ticket-panel-title">Статус задачі</h2>
+
+            <label class="ticket-label" for="priority">Пріоритет</label>
+            <select id="priority"
+                    name="priority"
+                    {% if not can_edit %}disabled{% endif %}>
+              <option value="Low" {% if ticket.priority == 'Low' %}selected{% endif %}>Низький</option>
+              <option value="Normal" {% if ticket.priority == 'Normal' %}selected{% endif %}>Нормальний</option>
+              <option value="High" {% if ticket.priority == 'High' %}selected{% endif %}>Високий</option>
+              <option value="Critical" {% if ticket.priority == 'Critical' %}selected{% endif %}>Критичний</option>
+            </select>
+
+            <label class="ticket-label" for="status">Статус</label>
+            <select id="status"
+                    name="status"
+                    {% if not can_change_status %}disabled{% endif %}>
+              <option value="New" {% if ticket.status == 'New' %}selected{% endif %}>New</option>
+              <option value="In Progress" {% if ticket.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+              <option value="Resolved" {% if ticket.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+              <option value="Closed" {% if ticket.status == 'Closed' %}selected{% endif %}>Closed</option>
+            </select>
+
+            <div class="ticket-divider">
+              <div class="ticket-meta-label">Автор</div>
+              <div class="ticket-meta-value">
+                {{ ticket.author_first_name }} {{ ticket.author_last_name }}
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <label class="ticket-label" for="assignee-input">Відповідальні</label>
+
+              <div class="multi-select-field" id="assignee-widget">
+                <div class="selected-assignees ticket-selected-assignees"
+                     id="selected-assignees"
+                     data-can-edit="{% if can_edit %}1{% else %}0{% endif %}">
+                </div>
+
+                <div class="select-input-container ticket-assignee-search">
+                  <input id="assignee-input"
+                         type="text"
+                         placeholder="Ім'я або логін"
+                         autocomplete="off"
+                         {% if not can_edit %}disabled{% endif %}>
+
+            <span class="assignee-dropdown-icon" aria-hidden="true">▾</span>
+
+                  <div class="suggestions"
+                       id="assignee-suggestions"
+                       role="listbox"
+                       hidden>
+                  </div>
+                </div>
+
+                <div id="assignee-hidden-inputs"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ticket-panel">
+            <h2 class="ticket-panel-title">Файли</h2>
+
+            <label class="ticket-label">Існуючі файли</label>
+            {% if ticket.attachments %}
+              <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+                {% for file in ticket.attachments.split(', ') %}
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;color:#475569;font-size:14px;line-height:1.6;">
+                    <a class="crm-link"
+                       href="{{ url_for('static', filename='uploads/' ~ file) }}"
+                       target="_blank"
+                       style="color:#0f172a;">
+                      {{ file }}
+                    </a>
+
+                    {% if can_delete_attachment %}
+                      <button type="submit"
+                              formaction="{{ url_for('panel1_delete_attachment', ticket_id=ticket.id) }}"
+                              formmethod="post"
+                              name="filename"
+                              value="{{ file }}"
+                              class="button secondary"
+                              onclick="return confirm('Ви впевнені, що хочете видалити цей файл?');"
+                              style="background:#dc2626;color:#fff;border:none;padding:6px 10px;">
+                        Видалити
+                      </button>
+                      <input type="hidden" name="redirect_url" value="{{ url_for('panel1_edit', ticket_id=ticket.id, view=view) }}">
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div style="color:#64748b;margin-bottom:14px;font-size:14px;">
+                Немає файлів
+              </div>
+            {% endif %}
+
+            <label class="ticket-label" for="attachments">Додати файли</label>
+            <div class="file-upload-wrapper">
+              <div class="file-dropzone js-file-dropzone">
+          <input id="attachments"
+                 name="attachments"
+                 type="file" multiple>
+
+          <label class="file-dropzone-label"
+                 for="attachments">
+            <span class="file-dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                <path d="M12 3.5 6.8 8.7l1.4 1.4L11 7.3V16h2V7.3l2.8 2.8 1.4-1.4L12 3.5ZM5 18v2h14v-2H5Z"></path>
+              </svg>
+            </span>
+            <span class="file-dropzone-title">Перетягни файли для додавання</span>
+            <span class="file-dropzone-text">або натисни, щоб вибрати файли</span>
+          </label>
+
+          <div class="selected-files" aria-live="polite">
+            Файли ще не вибрані
+          </div>
+        </div>
+
+              <label for="attachments" class="file-upload-button">
+                Додати файли
+              </label>
+
+              <div id="selected-files" class="selected-files">
+                Немає вибраних файлів
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      {% if can_edit or can_change_status %}
+        <div class="form-actions">
+          <button type="submit" class="button">
+            {% if can_edit %}
+              Зберегти зміни
+            {% else %}
+              Оновити статус
+            {% endif %}
+          </button>
+
+          <a class="button secondary"
+             href="{{ url_for('panel1', view=view) }}">
+            Скасувати
+          </a>
+        </div>
+      {% endif %}
+
+    </form>
+
+    {% if comments %}
+      <div class="ticket-comments" style="margin-top:22px;">
+        <h2 class="ticket-panel-title" style="font-size:22px;">Історія коментарів</h2>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {% for comment in comments %}
+            <div class="ticket-comment-item">
+              <div style="color:#0f172a;line-height:1.7;margin-bottom:8px;white-space:pre-wrap;">
+                {{ comment.comment }}
+              </div>
+
+              <div style="font-size:13px;color:#64748b;">
+                {{ comment.created_at }} —
+                {{ comment.first_name }}
+                {{ comment.last_name }}
+                ({{ comment.username }})
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  const attachmentsInput =
+    document.getElementById('attachments');
+
+  const selectedFiles =
+    document.getElementById('selected-files');
+
+  if (attachmentsInput) {
+    attachmentsInput.addEventListener('change', function () {
+      const files = Array.from(attachmentsInput.files).map(f => f.name);
+      selectedFiles.textContent = files.length ? files.join(', ') : 'Немає вибраних файлів';
+    });
+  }
+
+  const assigneeInput =
+    document.getElementById('assignee-input');
+
+  const selectedContainer =
+    document.getElementById('selected-assignees');
+
+  const hiddenInputs =
+    document.getElementById('assignee-hidden-inputs');
+
+  const suggestions =
+    document.getElementById('assignee-suggestions');
+
+  const availableAssignees = [
+    {% for user in users %}
+      {
+        username: '{{ user.username }}',
+        label: '{{ user.first_name }} {{ user.last_name }}'
+      },
+    {% endfor %}
+  ];
+
+  const selected = new Set(
+    {{ selected_assignees|tojson|safe }}
+  );
+
+  function syncHiddenInputs() {
+    hiddenInputs.innerHTML = '';
+    selected.forEach(username => {
+      const hiddenInput = document.createElement('input');
+      hiddenInput.type = 'hidden';
+      hiddenInput.name = 'assignees';
+      hiddenInput.value = username;
+      hiddenInputs.appendChild(hiddenInput);
+    });
+  }
+
+  function createChip(username) {
+    const choice = availableAssignees.find(item => item.username === username);
+    const label = choice ? choice.label : username;
+    const chip = document.createElement('span');
+    chip.className = 'assignee-chip';
+    chip.textContent = label;
+
+    const canEditFlag = selectedContainer.dataset.canEdit === '1';
+    if (canEditFlag) {
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'chip-remove';
+      removeButton.textContent = '×';
+      removeButton.addEventListener('click', function () {
+        selected.delete(username);
+        renderSelectedChips();
+      });
+      chip.appendChild(removeButton);
+    }
+
+    return chip;
+  }
+
+  function renderSelectedChips() {
+    selectedContainer.innerHTML = '';
+    selected.forEach(username => {
+      selectedContainer.appendChild(createChip(username));
+    });
+    syncHiddenInputs();
+  }
+
+  function updateSuggestions() {
+    const query = assigneeInput.value.trim().toLowerCase();
+    const canEditFlag = selectedContainer.dataset.canEdit === '1';
+
+    if (!canEditFlag) {
+      suggestions.hidden = true;
+      return;
+    }
+
+    const matches = availableAssignees.filter(item => {
+      const text = (item.username + ' ' + item.label).toLowerCase();
+      return text.includes(query) && !selected.has(item.username);
+    }).slice(0, 8);
+
+    suggestions.innerHTML = '';
+
+    if (!matches.length) {
+      suggestions.hidden = true;
+      return;
+    }
+
+    matches.forEach(item => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'suggestion-item';
+      option.textContent = `${item.label} (${item.username})`;
+      option.addEventListener('click', function () {
+        addAssignee(item.username);
+        assigneeInput.focus();
+      });
+      suggestions.appendChild(option);
+    });
+
+    suggestions.hidden = false;
+  }
+
+  function addAssignee(value) {
+    const username = value.trim();
+
+    if (!username || selected.has(username)) {
+      assigneeInput.value = '';
+      suggestions.hidden = true;
+      return;
+    }
+
+    selected.add(username);
+    renderSelectedChips();
+    assigneeInput.value = '';
+    suggestions.hidden = true;
+  }
+
+  renderSelectedChips();
+
+  if (assigneeInput) {
+    assigneeInput.addEventListener('input', updateSuggestions);
+
+    assigneeInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addAssignee(assigneeInput.value);
+      }
+    });
+
+    assigneeInput.addEventListener('focus', function () {
+      updateSuggestions();
+    });
+  }
+
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('#assignee-widget')) {
+      suggestions.hidden = true;
+    }
+  });
+
+});
+</script>
+
+{% endblock %}

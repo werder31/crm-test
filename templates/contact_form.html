@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if form_mode=='new' %}
+Новий контакт
+{% else %}
+Редагувати контакт
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<style>
+  .ticket-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.25fr) minmax(320px, 0.75fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .ticket-panel {
+    padding: 18px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+
+  .ticket-panel.muted {
+    background: #f8fafc;
+  }
+
+  .ticket-panel-title {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .ticket-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .ticket-form-textarea {
+    min-height: 360px;
+    line-height: 1.7;
+  }
+
+  .ticket-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .ticket-divider {
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 960px) {
+    .ticket-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          {% if form_mode=='new' %}
+            Новий контакт
+          {% else %}
+            Редагувати контакт
+          {% endif %}
+        </h1>
+
+        <div class="crm-subtitle">
+          Управління контактною інформацією та відповідальними менеджерами
+        </div>
+
+      </div>
+
+    </div>
+
+    <form method="post">
+      {% if form_mode == 'edit' and contact and contact.updated_at %}
+        <input type="hidden" name="expected_updated_at" value="{{ contact.updated_at.isoformat() }}">
+      {% endif %}
+
+      <div class="ticket-layout">
+
+        <!-- LEFT SIDE -->
+        <div class="ticket-panel muted">
+
+          <h2 class="ticket-panel-title">
+            Основна інформація
+          </h2>
+
+          <div style="
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+          ">
+
+            <div>
+              <label class="ticket-label">
+                Ім'я
+              </label>
+
+              <input type="text"
+                     name="first_name"
+                     value="{{ contact.first_name if contact }}">
+            </div>
+
+            <div>
+              <label class="ticket-label">
+                Прізвище
+              </label>
+
+              <input type="text"
+                     name="last_name"
+                     value="{{ contact.last_name if contact }}">
+            </div>
+
+          </div>
+
+          <div style="
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+            margin-top:14px;
+          ">
+
+            <div>
+              <label class="ticket-label">
+                Компанія
+              </label>
+
+              <select name="company_id">
+                <option value="">—</option>
+
+                {% for co in companies %}
+                  <option value="{{ co.id }}"
+                    {% if contact and contact.company_id==co.id %}selected{% endif %}>
+                    {{ co.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label class="ticket-label">
+                Посада
+              </label>
+
+              <input type="text"
+                     name="position"
+                     value="{{ contact.position if contact }}">
+            </div>
+
+          </div>
+
+          <div style="margin-top:16px;">
+
+            <label class="ticket-label">
+              Нотатки
+            </label>
+
+            <textarea name="notes"
+                      rows="8"
+                      class="ticket-form-textarea">{{ contact.notes if contact }}</textarea>
+
+          </div>
+
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div class="ticket-sidebar">
+
+          <!-- CONTACT DATA -->
+          <div class="ticket-panel">
+
+            <h2 class="ticket-panel-title">
+              Контактні дані
+            </h2>
+
+            <label class="ticket-label">
+              Telegram
+            </label>
+
+            <input type="text"
+                   name="telegram_handle"
+                   value="{{ contact.telegram_handle if contact }}">
+
+            <div class="ticket-divider">
+
+              <label class="ticket-label">
+                Телефон
+              </label>
+
+              <input type="text"
+                     name="phone"
+                     value="">
+
+            </div>
+
+            <div class="ticket-divider">
+
+              <label class="ticket-label">
+                Email
+              </label>
+
+              <input type="email"
+                     name="email"
+                     value="">
+
+            </div>
+
+          </div>
+
+          <!-- RESPONSIBLE -->
+          <div class="ticket-panel">
+
+            <h2 class="ticket-panel-title">
+              Відповідальний
+            </h2>
+
+            <label class="ticket-label">
+              Менеджер
+            </label>
+
+            <select name="responsible_user_id" class="modern-responsible-select">
+              <option value="">—</option>
+
+              {% for u in users %}
+                <option value="{{ u.id }}"
+                  {% if contact and contact.responsible_user_id==u.id %}selected{% endif %}>
+                  {{ u.first_name }} {{ u.last_name }}
+                </option>
+              {% endfor %}
+            </select>
+
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="ticket-panel">
+
+            <h2 class="ticket-panel-title">
+              Дії
+            </h2>
+
+            <div style="
+              display:flex;
+              flex-direction:column;
+              gap:10px;
+            ">
+
+              <button class="button" type="submit">
+                Зберегти контакт
+              </button>
+
+              <a class="button secondary"
+                 href="{{ url_for('panel2', tab='contacts') }}">
+                Скасувати
+              </a>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+{% endblock %}

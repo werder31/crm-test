@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Залишки на складах{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Залишки по складах</h1>
+        <p class="crm-subtitle">Таблиця показує кількість препарату, резерви та доступний залишок для кожної локації.</p>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('inventory_receipt') }}">Прийняти товар</a>
+        <a class="button" href="{{ url_for('inventory_warehouses') }}">Керувати складами</a>
+        <a class="button" href="{{ url_for('inventory_shipment') }}">Відвантажити</a>
+        <a class="button" href="{{ url_for('inventory_transfer') }}">Перемістити</a>
+        <a class="button" href="{{ url_for('inventory_reserve') }}">Створити резерв</a>
+        <a class="button secondary" href="{{ url_for('pharma_dashboard') }}">Dashboard</a>
+      </div>
+    </div>
+
+    <div style="padding:18px;">
+      {% if items %}
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th>Препарат</th>
+              <th>Серія</th>
+              <th>Склад</th>
+              <th>Кількість</th>
+              <th>Зарезервовано</th>
+              <th>Доступно</th>
+              <th>Термін придатності</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+              <tr>
+                <td>{{ it.product_name }}</td>
+                <td>{{ it.lot_number or '-' }}</td>
+                <td>{{ it.warehouse_name or ('Склад #' ~ it.warehouse_id) }}</td>
+                <td>{{ it.quantity }}</td>
+                <td>{{ it.reserved_quantity }}</td>
+                <td>{{ (it.quantity - it.reserved_quantity) }}</td>
+                <td>{{ it.expiry_date or '-' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">Поки що немає записів про залишки. Додайте партії або створіть склади, щоб побачити таблицю.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

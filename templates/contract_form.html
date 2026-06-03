@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if form_mode=='new' %}
+Новий договір
+{% else %}
+Редагувати договір
+{% endif %}
+
+{% endblock %}
+
+{% block content %}
+
+<style>
+  .ticket-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.25fr) minmax(320px, 0.75fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .ticket-panel {
+    padding: 18px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+
+  .ticket-panel.muted {
+    background: #f8fafc;
+  }
+
+  .ticket-panel-title {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .ticket-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .ticket-form-textarea {
+    min-height: 360px;
+    line-height: 1.7;
+  }
+
+  .ticket-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .ticket-divider {
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 14px;
+  }
+
+  .ticket-file-box {
+    padding: 12px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 960px) {
+    .ticket-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          {% if form_mode=='new' %}
+            Новий договір
+          {% else %}
+            Редагувати договір
+          {% endif %}
+        </h1>
+
+        <div class="crm-subtitle">
+          Створення та редагування договорів компаній
+        </div>
+
+      </div>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" enctype="multipart/form-data" data-date-range-check="true">
+      {% if form_mode == 'edit' and contract and contract.updated_at %}
+        <input type="hidden" name="expected_updated_at" value="{{ contract.updated_at.isoformat() }}">
+      {% endif %}
+
+      <div class="ticket-layout">
+
+        <!-- LEFT SIDE -->
+        <div class="ticket-panel muted">
+
+          <h2 class="ticket-panel-title">
+            Основна інформація
+          </h2>
+
+          <label class="ticket-label required">
+            Тип договору
+          </label>
+
+          <input type="text"
+                 name="contract_type"
+                 value="{{ contract.contract_type or '' }}"
+                 required
+                 style="font-size:17px;font-weight:700;">
+
+          <div style="
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+            margin-top:14px;
+          ">
+
+            <div>
+              <label class="ticket-label required">
+                Компанія
+              </label>
+
+              <select name="company_id" required>
+                <option value="">Виберіть компанію</option>
+
+                {% for company in companies %}
+                  <option value="{{ company.id }}"
+                    {% if contract.company_id and contract.company_id|string == company.id|string %}selected{% endif %}>
+                    {{ company.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label class="ticket-label required">
+                Контактна інформація
+              </label>
+
+              <input type="text"
+                     name="contact_info"
+                     value="{{ contract.contact_info or '' }}"
+                     required>
+            </div>
+
+          </div>
+
+          <div style="margin-top:16px;">
+
+            <label class="ticket-label">
+              Примітки
+            </label>
+
+            <textarea name="notes"
+                      rows="8"
+                      class="ticket-form-textarea">{{ contract.notes or '' }}</textarea>
+
+          </div>
+
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div class="ticket-sidebar">
+
+          <!-- STATUS -->
+          <div class="ticket-panel">
+
+            <h2 class="ticket-panel-title">
+              Статус договору
+            </h2>
+
+            <label class="ticket-label required">
+              Статус
+            </label>
+
+            <select name="status" required>
+              <option value="active"
+                {% if contract.status == 'active' %}selected{% endif %}>
+                Активний
+              </option>
+
+              <option value="inactive"
+                {% if contract.status == 'inactive' %}selected{% endif %}>
+                Неактивний
+              </option>
+
+              <option value="in progress"
+                {% if contract.status == 'in progress' %}selected{% endif %}>
+                В процесі укладання
+              </option>
+            </select>
+
+            <div class="ticket-divider">
+
+              <label class="ticket-label required">
+                Відповідальна особа
+              </label>
+
+              <select name="responsible_person" required class="modern-responsible-select">
+                <option value="">Виберіть особу</option>
+
+                {% for user in users %}
+                  <option value="{{ user.first_name }} {{ user.last_name }}"
+                    {% if contract.responsible_person == (user.first_name ~ ' ' ~ user.last_name) %}selected{% endif %}>
+                    {{ user.first_name }} {{ user.last_name }}
+                  </option>
+                {% endfor %}
+              </select>
+
+            </div>
+
+            <div class="ticket-divider">
+
+              <label class="ticket-label required">
+                Дата укладання
+              </label>
+
+              <input type="date"
+                     name="start_date"
+                     value="{{ contract.start_date or '' }}"
+                     required
+                     data-date-range-start>
+
+            </div>
+
+            <div class="ticket-divider">
+
+              <label class="ticket-label required">
+                Термін дії
+              </label>
+
+              <input type="date"
+                     name="end_date"
+                     value="{{ contract.end_date or '' }}"
+                     required
+                     data-date-range-end>
+
+            </div>
+
+          </div>
+
+          <!-- FILE -->
+          <div class="ticket-panel">
+
+            <h2 class="ticket-panel-title">
+              PDF договору
+            </h2>
+
+            {% if contract.pdf_path %}
+              <div class="ticket-file-box">
+
+                <div style="
+                  font-weight:700;
+                  color:#1e40af;
+                  margin-bottom:8px;
+                ">
+                  Поточний PDF файл
+                </div>
+
+                <a class="crm-link"
+                   href="{{ url_for('static', filename='uploads/' ~ contract.pdf_path) }}"
+                   target="_blank">
+                  Відкрити файл
+                </a>
+
+              </div>
+            {% endif %}
+
+            <label class="ticket-label">
+              Завантажити PDF
+            </label>
+
+            <div class="file-dropzone js-file-dropzone">
+          <input id="attachments-1"
+                 name="pdf_file"
+                 type="file" accept="application/pdf">
+
+          <label class="file-dropzone-label"
+                 for="attachments-1">
+            <span class="file-dropzone-icon" aria-hidden="true">⇪</span>
+            <span class="file-dropzone-title">Перетягни файл для додавання</span>
+            <span class="file-dropzone-text">або натисни, щоб вибрати файл</span>
+          </label>
+
+          <div class="selected-files" aria-live="polite">
+            Файли ще не вибрані
+          </div>
+        </div>
+
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="ticket-panel">
+
+            <h2 class="ticket-panel-title">
+              Дії
+            </h2>
+
+            <div style="
+              display:flex;
+              flex-direction:column;
+              gap:10px;
+            ">
+
+              <button class="button" type="submit">
+                Зберегти договір
+              </button>
+
+              <a class="button secondary"
+                 href="{{ url_for('panel3') }}">
+                Скасувати
+              </a>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+{% endblock %}

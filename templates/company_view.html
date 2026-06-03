@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Перегляд компанії{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="card">
+    <h1>{{ company.name }}</h1>
+
+    <nav class="sub-tabs">
+      <a href="#main" data-tab="main" class="active">Основна</a>
+      <a href="#banking" data-tab="banking">Банківські реквізити</a>
+      <a href="#legal" data-tab="legal">Юридичний блок</a>
+      <a href="#financial" data-tab="financial">Фінансовий блок</a>
+      <a href="#contacts" data-tab="contacts">Контактні особи</a>
+      <a href="#contracts" data-tab="contracts">Договори</a>
+      <a href="#documents" data-tab="documents">Документи</a>
+    </nav>
+
+    <div class="tab-content">
+      <section id="main" data-tab="main" class="active">
+        <h2>Основна інформація</h2>
+        <p><strong>Повна назва:</strong> {{ company.full_name or '—' }}</p>
+        <p><strong>Скорочена:</strong> {{ company.short_name or '—' }}</p>
+        <p><strong>ЄДРПОУ:</strong> {{ company.edrpou or '—' }}</p>
+        <p><strong>Орг.-правова форма:</strong> {{ company.legal_form or '—' }}</p>
+        <p><strong>Юридична адреса:</strong> {{ company.reg_address or '—' }}</p>
+        <p><strong>Фактична адреса:</strong> {{ company.actual_address or '—' }}</p>
+        <p><strong>Дата реєстрації:</strong> {{ company.registration_date or '—' }}</p>
+        <p><strong>Податковий статус:</strong> {% if company.tax_is_vat %}ПДВ{% endif %} {% if company.tax_is_single %}Єдиний податок{% endif %}</p>
+      </section>
+
+      <section id="banking" data-tab="banking">
+        <h2>Банківські реквізити</h2>
+        <p><strong>IBAN:</strong> {{ company.iban or '—' }}</p>
+        <p><strong>Банк:</strong> {{ company.bank_name or '—' }}</p>
+        <p><strong>МФО:</strong> {{ company.bank_mfo or '—' }}</p>
+        <p><strong>Печатка:</strong> {% if company.has_seal %}Є{% else %}Нема{% endif %}</p>
+        <p><strong>Логотип:</strong> {% if company.logo_path %}<img src="{{ url_for('static', filename=company.logo_path) }}" alt="logo" style="max-height:60px">{% else %}—{% endif %}</p>
+      </section>
+
+      <section id="legal" data-tab="legal">
+        <h2>Юридичний блок</h2>
+        <p><strong>Номер витягу:</strong> {{ company.extract_number or '—' }}</p>
+        <p><strong>Статус в реєстрі:</strong> {{ company.registry_status or '—' }}</p>
+        <p><strong>Ризиковість:</strong> {{ company.risk_score or '—' }}</p>
+        <p><strong>Судові справи:</strong><br>{{ company.court_cases or '—' }}</p>
+        <p><strong>Податковий борг:</strong> {{ company.tax_debt or '—' }}</p>
+      </section>
+
+      <section id="financial" data-tab="financial">
+        <h2>Фінансовий блок</h2>
+        <p><strong>Кредитний ліміт:</strong> {{ company.credit_limit or '—' }}</p>
+        <p><strong>Баланс:</strong> {{ company.balance or '—' }} {{ company.balance_currency or '' }}</p>
+        <p><strong>Умови оплати:</strong><br>{{ company.payment_terms or '—' }}</p>
+        <p><strong>Відстрочка платежу (днів):</strong> {{ company.payment_delay_days or '—' }}</p>
+      </section>
+
+      <section id="contacts" data-tab="contacts">
+        <h2>Контактні особи</h2>
+        <ul>
+          {% for c in contacts %}
+            <li><a href="{{ url_for('panel2_contact_view', contact_id=c.id) }}">{{ c.first_name }} {{ c.last_name }}</a> — {{ c.position or '—' }}</li>
+          {% else %}
+            <li>Немає контактів.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section id="contracts" data-tab="contracts">
+        <h2>Договори</h2>
+        <p><a class="button small" href="{{ url_for('panel3_contract_create', company_id=company.id) }}">Додати договір</a></p>
+        <ul>
+          {% for contract in contracts %}
+            <li>
+              <a href="{{ url_for('panel3_contract_view', contract_id=contract.id) }}">{{ contract.contract_type or 'Договір' }}</a>
+              — {{ contract.status or '—' }}
+              <br>
+              <small>Термін: {{ contract.start_date or '—' }} — {{ contract.end_date or '—' }}</small>
+              {% if contract.pdf_path %}<br><a href="{{ url_for('static', filename='uploads/' ~ contract.pdf_path) }}" target="_blank">Переглянути PDF</a>{% endif %}
+            </li>
+          {% else %}
+            <li>Немає договорів.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section id="documents" data-tab="documents">
+        <h2>Документи</h2>
+        <p>Тут буде перелік документів (договір, рахунки, акти, накладні, сертифікати).</p>
+      </section>
+    </div>
+
+    <div class="form-actions">
+      <a class="icon-button"
+                     href="{{ url_for('panel2_company_edit', company_id=company.id) }}"
+                     title="Редагувати">
+                    <span class="icon-edit" aria-hidden="true"></span>
+                    <span class="visually-hidden">Редагувати</span>
+                  </a>
+      <a class="button secondary" href="{{ url_for('panel2', tab='companies') }}">Повернутись</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const tabLinks = document.querySelectorAll('.sub-tabs a');
+  
+  tabLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      const tabName = this.getAttribute('data-tab');
+      
+      // Remove active class from all links and sections
+      tabLinks.forEach(l => l.classList.remove('active'));
+      document.querySelectorAll('.tab-content section').forEach(s => s.classList.remove('active'));
+      
+      // Add active class to clicked link and corresponding section
+      this.classList.add('active');
+      const activeSection = document.querySelector('.tab-content section[data-tab="' + tabName + '"]');
+      if (activeSection) {
+        activeSection.classList.add('active');
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
+

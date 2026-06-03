@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Прийняття товару на склад{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Прийняти товар на склад</h1>
+        <p class="crm-subtitle">Тут можна створити прихід, додати партію та одразу оновити залишки на обраному складі.</p>
+      </div>
+      <div class="crm-actions">
+        <a class="button secondary" href="{{ url_for('inventory_stock') }}">Назад до залишків</a>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts" style="padding:0 18px 18px;">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post">
+      <div style="padding:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; align-items:end;">
+        <div>
+          <label>Препарат*</label>
+          <select name="product_id" required>
+            <option value="">Оберіть препарат</option>
+            {% for product in products %}
+              <option value="{{ product.id }}" {% if selected_product_id and product.id|string == selected_product_id|string %}selected{% endif %}>{{ product.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Склад*</label>
+          <select name="warehouse_id" required>
+            <option value="">Оберіть склад</option>
+            {% for warehouse in warehouses %}
+              <option value="{{ warehouse.id }}">{{ warehouse.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Номер серії*</label>
+          <input name="lot_number" required>
+        </div>
+        <div>
+          <label>Кількість*</label>
+          <input name="quantity" required type="number" step="0.01" min="0.01">
+        </div>
+        <div>
+          <label>Дата виробництва</label>
+          <input name="manufacture_date" type="date">
+        </div>
+        <div>
+          <label>Термін придатності*</label>
+          <input name="expiry_date" type="date" required data-date-order="manufacture_date" data-date-order-message="Термін придатності не може бути ранішим за дату виробництва.">
+        </div>
+        <div>
+          <label>Постачальник</label>
+          <select name="supplier_id">
+            <option value="">-</option>
+            {% for supplier in suppliers %}
+              <option value="{{ supplier.id }}">{{ supplier.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="grid-column:1 / -1;">
+          <label>Нотатки</label>
+          <textarea name="notes" rows="4"></textarea>
+        </div>
+        <div style="grid-column:1 / -1;">
+          <button class="button" type="submit">Створити прихід</button>
+        </div>
+      </div>
+    </form>
+
+    <div style="padding:18px; border-top:1px solid #e8eef7;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0; font-size:20px;">Історія приходу</h2>
+          <p style="margin:4px 0 0; color:#64748b;">Сортування: натисніть на заголовок таблиці.</p>
+        </div>
+      </div>
+      <div class="crm-table-wrapper">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th><a href="{{ url_for('inventory_receipt', sort_by='performed_at', sort_dir=('asc' if history_sort_by == 'performed_at' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Дата{% if history_sort_by == 'performed_at' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_receipt', sort_by='movement_type', sort_dir=('asc' if history_sort_by == 'movement_type' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Операція{% if history_sort_by == 'movement_type' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_receipt', sort_by='product_name', sort_dir=('asc' if history_sort_by == 'product_name' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Препарат{% if history_sort_by == 'product_name' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_receipt', sort_by='quantity', sort_dir=('asc' if history_sort_by == 'quantity' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Кількість{% if history_sort_by == 'quantity' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th><a href="{{ url_for('inventory_receipt', sort_by='warehouse', sort_dir=('asc' if history_sort_by == 'warehouse' and history_sort_dir == 'desc' else 'desc')) }}" style="text-decoration:none; color:inherit;">Склад{% if history_sort_by == 'warehouse' %} {{ '↑' if history_sort_dir == 'asc' else '↓' }}{% endif %}</a></th>
+              <th>Нотатки</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+              <tr>
+                <td>{{ item.performed_at }}</td>
+                <td>Прихід</td>
+                <td>{{ item.product_name or '-' }}</td>
+                <td>{{ '%.4f'|format(item.quantity|float) }}</td>
+                <td>{{ item.to_warehouse_name or '-' }}</td>
+                <td>{{ item.notes or '-' }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" style="text-align:center; color:#64748b; padding:28px;">Поки що немає записів історії.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

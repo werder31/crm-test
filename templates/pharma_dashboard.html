@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Pharma Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Pharma Dashboard</h1>
+        <div class="crm-subtitle">Expiring soon, Expired, Critical stock</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('products_list') }}">Каталог</a>
+        <a class="button" href="{{ url_for('pharma_documents') }}">Документи</a>
+        <a class="button" href="{{ url_for('pharma_ar') }}">Дебіторка</a>
+      </div>
+    </div>
+
+    <div style="padding:18px;display:grid;grid-template-columns:repeat(2,1fr);gap:18px;">
+      <div class="ticket-panel">
+        <h2 class="ticket-panel-title">Expiring within 90 days ({{ exp90|length }})</h2>
+        {% for b in exp90 %}
+          <div style="padding:8px;border-bottom:1px solid #eee;">
+            <a href="{{ url_for('products_view', product_id=b.product_id) }}">{{ b.product_name }}</a>
+            — {{ b.lot_number }} — {{ b.expiry_date }} — {{ b.quantity_remaining }} pcs
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="ticket-panel">
+        <h2 class="ticket-panel-title">Expiring within 60 days ({{ exp60|length }})</h2>
+        {% for b in exp60 %}
+          <div style="padding:8px;border-bottom:1px solid #eee;">
+            <a href="{{ url_for('products_view', product_id=b.product_id) }}">{{ b.product_name }}</a>
+            — {{ b.lot_number }} — {{ b.expiry_date }} — {{ b.quantity_remaining }} pcs
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="ticket-panel">
+        <h2 class="ticket-panel-title">Expiring within 30 days ({{ exp30|length }})</h2>
+        {% for b in exp30 %}
+          <div style="padding:8px;border-bottom:1px solid #eee;">
+            <a href="{{ url_for('products_view', product_id=b.product_id) }}">{{ b.product_name }}</a>
+            — {{ b.lot_number }} — {{ b.expiry_date }} — {{ b.quantity_remaining }} pcs
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="ticket-panel">
+        <h2 class="ticket-panel-title">Expired ({{ expired|length }})</h2>
+        {% for b in expired %}
+          <div style="padding:8px;border-bottom:1px solid #eee;color:#a00;">
+            <a href="{{ url_for('products_view', product_id=b.product_id) }}">{{ b.product_name }}</a>
+            — {{ b.lot_number }} — {{ b.expiry_date }} — {{ b.quantity_remaining }} pcs
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="ticket-panel" style="grid-column:1 / -1;">
+        <h2 class="ticket-panel-title">Critical stock (<=10) ({{ critical|length }})</h2>
+        {% for it in critical %}
+          <div style="padding:8px;border-bottom:1px solid #eee;">
+            <a href="{{ url_for('products_view', product_id=it.product_id) }}">{{ it.product_name }}</a>
+            — Available: {{ it.available_qty }}
+          </div>
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

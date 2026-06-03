@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Головна{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Головна сторінка</h1>
+        <div class="crm-subtitle">Вітаємо, {{ username }}! Оберіть потрібний розділ для роботи.</div>
+      </div>
+    </div>
+
+    <div class="home-layout">
+      <div class="home-panel muted">
+        <h2 class="home-panel-title">Основні розділи</h2>
+        <div class="home-card-grid">
+          <a class="home-module" href="{{ url_for('panel1') }}">
+            <div class="home-module-icon">З</div>
+            <div class="home-module-title">Задачі</div>
+            <div class="home-module-text">Робота з тікетами, статусами, відповідальними та вкладеннями.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('panel2') }}">
+            <div class="home-module-icon">К</div>
+            <div class="home-module-title">Клієнтська база</div>
+            <div class="home-module-text">Контакти, компанії, активності та історія взаємодій.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('panel3') }}">
+            <div class="home-module-icon">Д</div>
+            <div class="home-module-title">Договірні відносини</div>
+            <div class="home-module-text">Договори, строки дії, відповідальні особи та PDF-файли.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('orders_list') }}">
+            <div class="home-module-icon">ЗМ</div>
+            <div class="home-module-title">Замовлення</div>
+            <div class="home-module-text">Створення, погодження, резервування, відвантаження та статуси замовлень.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('products_list') }}">
+            <div class="home-module-icon">П</div>
+            <div class="home-module-title">Каталог препаратів</div>
+            <div class="home-module-text">Номенклатура препаратів, виробники, форми, дозування, партії та ціни.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('pricing_list') }}">
+            <div class="home-module-icon">₴</div>
+            <div class="home-module-title">Прайси</div>
+            <div class="home-module-text">Прайс-листи, позиції, імпорт та експорт товарних цін.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('pharma_documents') }}">
+            <div class="home-module-icon">ДК</div>
+            <div class="home-module-title">Документи</div>
+            <div class="home-module-text">Рахунки, накладні, ТТН, акти, повернення та експорт документів.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('pharma_ar') }}">
+            <div class="home-module-icon">ДБ</div>
+            <div class="home-module-title">Дебіторка</div>
+            <div class="home-module-text">Контроль оплат, боргу, залишку та строків розрахунків.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('pharma_dashboard') }}">
+            <div class="home-module-icon">Ф</div>
+            <div class="home-module-title">Фарма dashboard</div>
+            <div class="home-module-text">Термін придатності, критичні залишки та швидкий контроль складу.</div>
+          </a>
+
+          <a class="home-module" href="{{ url_for('inventory_stock') }}">
+            <div class="home-module-icon">С</div>
+            <div class="home-module-title">Залишки складу</div>
+            <div class="home-module-text">Поточні складські залишки препаратів і партій.</div>
+          </a>
+
+          {% if role == 'admin' %}
+            <a class="home-module" href="{{ url_for('pharma_alerts') }}">
+              <div class="home-module-icon">О</div>
+              <div class="home-module-title">Оповіщення</div>
+              <div class="home-module-text">Сповіщення про критичні події, залишки та строки придатності.</div>
+            </a>
+
+            <a class="home-module" href="{{ url_for('manage_users') }}">
+              <div class="home-module-icon">U</div>
+              <div class="home-module-title">Користувачі</div>
+              <div class="home-module-text">Керування обліковими записами, ролями та статусами користувачів.</div>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="home-sidebar">
+        <div class="home-panel">
+          <h2 class="home-panel-title">Швидкі дії</h2>
+          <div class="quick-actions">
+            <a class="button" href="{{ url_for('panel1_create') }}">Створити задачу</a>
+            <a class="button" href="{{ url_for('panel2_contact_create') }}">Новий контакт</a>
+            <a class="button" href="{{ url_for('panel3_contract_create') }}">Новий договір</a>
+            <a class="button" href="{{ url_for('orders_new') }}">Нове замовлення</a>
+            <a class="button" href="{{ url_for('products_create') }}">Новий препарат</a>
+            <a class="button" href="{{ url_for('pricing_create') }}">Новий прайс</a>
+            <a class="button" href="{{ url_for('pharma_documents_new') }}">Новий документ</a>
+            <a class="button secondary" href="{{ url_for('inventory_shipment') }}">Відвантаження</a>
+            <a class="button secondary" href="{{ url_for('inventory_reserve') }}">Резервування</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

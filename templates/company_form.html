@@ -1,0 +1,527 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if form_mode=='new' %}
+Нова компанія
+{% else %}
+Редагувати компанію
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+
+    <div class="crm-topbar">
+
+      <div class="crm-title-group">
+
+        <h1 class="crm-title">
+          {% if form_mode=='new' %}
+            Нова компанія
+          {% else %}
+            Редагувати компанію
+          {% endif %}
+        </h1>
+
+        <div class="crm-subtitle">
+          Управління юридичними, фінансовими та контактними даними компанії
+        </div>
+
+      </div>
+
+      <div class="crm-actions">
+        <a class="button secondary"
+           href="{{ url_for('panel2', tab='companies') }}">
+          Назад
+        </a>
+      </div>
+
+    </div>
+
+    <form method="post">
+      {% if form_mode == 'edit' and company and company.updated_at %}
+        <input type="hidden" name="expected_updated_at" value="{{ company.updated_at.isoformat() }}">
+      {% endif %}
+
+      <!-- ========================= -->
+      <!-- 1. ОСНОВНА ІНФОРМАЦІЯ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          1. Основна інформація
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+          gap:18px;
+        ">
+
+          <div>
+            <label class="required">Назва компанії</label>
+            <input type="text"
+                   name="name"
+                   value="{{ company.name if company }}"
+                   required>
+          </div>
+
+          <div>
+            <label>Повна назва</label>
+            <input type="text"
+                   name="full_name"
+                   value="{{ company.full_name if company }}">
+          </div>
+
+          <div>
+            <label>Скорочена назва</label>
+            <input type="text"
+                   name="short_name"
+                   value="{{ company.short_name if company }}">
+          </div>
+
+          <div>
+            <label>Код ЄДРПОУ</label>
+            <input type="text"
+                   name="edrpou"
+                   value="{{ company.edrpou if company }}">
+          </div>
+
+          <div>
+            <label>Орг.-правова форма</label>
+            <input type="text"
+                   name="legal_form"
+                   value="{{ company.legal_form if company }}">
+          </div>
+
+          <div>
+            <label>Дата реєстрації</label>
+            <input type="date"
+                   name="registration_date"
+                   value="{{ company.registration_date if company }}">
+          </div>
+
+          <div>
+            <label>Статус компанії</label>
+            <input type="text"
+                   name="company_status"
+                   value="{{ company.company_status if company }}">
+          </div>
+
+          <div>
+            <label>Статутний капітал</label>
+            <input type="number"
+                   step="0.01"
+                   name="charter_capital"
+                   value="{{ company.charter_capital if company }}">
+          </div>
+
+          <div>
+            <label>Валюта</label>
+            <input type="text"
+                   name="charter_capital_currency"
+                   value="{{ company.charter_capital_currency if company }}">
+          </div>
+
+          <div>
+            <label>КВЕД (основний)</label>
+            <input type="text"
+                   name="kved_primary"
+                   value="{{ company.kved_primary if company }}">
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label class="required">Юридична адреса</label>
+            <input type="text"
+                   name="reg_address"
+                   value="{{ company.reg_address if company }}"
+                   required>
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label class="required">Фактична адреса</label>
+            <input type="text"
+                   name="actual_address"
+                   value="{{ company.actual_address if company }}"
+                   required>
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label>КВЕД (додаткові)</label>
+            <textarea name="kved_additional">{{ company.kved_additional if company }}</textarea>
+          </div>
+
+          <div>
+            <label>ПІБ директора</label>
+            <input type="text"
+                   name="director_name"
+                   value="{{ company.director_name if company }}">
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label>Засновники / бенефіціари</label>
+            <textarea name="founders">{{ company.founders if company }}</textarea>
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label>Частки засновників</label>
+            <textarea name="founders_shares">{{ company.founders_shares if company }}</textarea>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- 2. БАНК -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          2. Банківські реквізити
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+          gap:18px;
+        ">
+
+          <div>
+            <label>IBAN</label>
+            <input type="text"
+                   name="iban"
+                   value="{{ company.iban if company }}">
+          </div>
+
+          <div>
+            <label>Банк</label>
+            <input type="text"
+                   name="bank_name"
+                   value="{{ company.bank_name if company }}">
+          </div>
+
+          <div>
+            <label>МФО</label>
+            <input type="text"
+                   name="bank_mfo"
+                   value="{{ company.bank_mfo if company }}">
+          </div>
+
+          <div>
+            <label>Логотип</label>
+            <input type="text"
+                   name="logo_path"
+                   value="{{ company.logo_path if company }}">
+          </div>
+
+        </div>
+
+        <div style="
+          margin-top:18px;
+          display:flex;
+          gap:12px;
+          flex-wrap:wrap;
+        ">
+
+          <label class="radio-label">
+            <input type="checkbox"
+                   name="has_seal"
+                   value="1"
+                   {% if company and company.has_seal %}checked{% endif %}>
+            <span>Є печатка</span>
+          </label>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- 3. ЮРИДИЧНИЙ БЛОК -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          3. Юридичний блок
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+          gap:18px;
+        ">
+
+          <div>
+            <label>Номер витягу</label>
+            <input type="text"
+                   name="extract_number"
+                   value="{{ company.extract_number if company }}">
+          </div>
+
+          <div>
+            <label>Статус в реєстрі</label>
+            <input type="text"
+                   name="registry_status"
+                   value="{{ company.registry_status if company }}">
+          </div>
+
+          <div>
+            <label>Ризиковість</label>
+            <input type="text"
+                   name="risk_score"
+                   value="{{ company.risk_score if company }}">
+          </div>
+
+          <div>
+            <label>Податковий борг</label>
+            <input type="number"
+                   step="0.01"
+                   name="tax_debt"
+                   value="{{ company.tax_debt if company }}">
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label>Судові справи</label>
+            <textarea name="court_cases">{{ company.court_cases if company }}</textarea>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- 4. ФІНАНСИ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          4. Фінансовий блок
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+          gap:18px;
+        ">
+
+          <div>
+            <label>Кредитний ліміт</label>
+            <input type="number"
+                   step="0.01"
+                   name="credit_limit"
+                   value="{{ company.credit_limit if company }}">
+          </div>
+
+          <div>
+            <label>Баланс</label>
+            <input type="number"
+                   step="0.01"
+                   name="balance"
+                   value="{{ company.balance if company }}">
+          </div>
+
+          <div>
+            <label>Валюта</label>
+            <input type="text"
+                   name="balance_currency"
+                   value="{{ company.balance_currency if company }}">
+          </div>
+
+          <div>
+            <label>Відстрочка платежу (днів)</label>
+            <input type="number"
+                   name="payment_delay_days"
+                   value="{{ company.payment_delay_days if company }}">
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label>Умови оплати</label>
+            <textarea name="payment_terms">{{ company.payment_terms if company }}</textarea>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- 5. КОНТАКТИ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          5. Контактні дані
+        </h2>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+          gap:18px;
+        ">
+
+          <div>
+            <label class="required">Телефон</label>
+            <input type="text"
+                   name="contact_phone"
+                   value="{{ company.contact_phone if company }}"
+                   required>
+          </div>
+
+          <div>
+            <label class="required">Email</label>
+            <input type="email"
+                   name="contact_email"
+                   value="{{ company.contact_email if company }}"
+                   required>
+          </div>
+
+          <div>
+            <label>Сайт</label>
+            <input type="text"
+                   name="website"
+                   value="{{ company.website if company }}">
+          </div>
+
+        </div>
+
+        <div style="
+          margin-top:18px;
+          display:flex;
+          gap:12px;
+          flex-wrap:wrap;
+        ">
+
+          <label class="radio-label">
+            <input type="checkbox"
+                   name="tax_is_vat"
+                   value="1"
+                   {% if company and company.tax_is_vat %}checked{% endif %}>
+            <span>Платник ПДВ</span>
+          </label>
+
+          <label class="radio-label">
+            <input type="checkbox"
+                   name="tax_is_single"
+                   value="1"
+                   {% if company and company.tax_is_single %}checked{% endif %}>
+            <span>Єдиний податок</span>
+          </label>
+
+        </div>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- 6. ВІДПОВІДАЛЬНИЙ -->
+      <!-- ========================= -->
+
+      <div style="
+        margin-bottom:32px;
+        padding:28px;
+        border-radius:28px;
+        background:#ffffff;
+        border:1px solid #e2e8f0;
+      ">
+
+        <h2 style="
+          margin-top:0;
+          margin-bottom:24px;
+          font-size:26px;
+        ">
+          6. Відповідальний менеджер
+        </h2>
+
+        <label>Відповідальний менеджер</label>
+
+        <select name="responsible_user_id" class="modern-responsible-select">
+
+          <option value="">—</option>
+
+          {% for u in users %}
+            <option value="{{ u.id }}"
+              {% if company and company.responsible_user_id==u.id %}selected{% endif %}>
+              {{ u.first_name }} {{ u.last_name }}
+            </option>
+          {% endfor %}
+
+        </select>
+
+      </div>
+
+      <!-- ========================= -->
+      <!-- ACTIONS -->
+      <!-- ========================= -->
+
+      <div class="form-actions">
+
+        <button class="button" type="submit">
+          Зберегти компанію
+        </button>
+
+        <a class="button secondary"
+           href="{{ url_for('panel2', tab='companies') }}">
+          Скасувати
+        </a>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+{% endblock %}

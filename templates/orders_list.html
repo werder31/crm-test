@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Список замовлень{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .crm-table-toolbar { padding: 0 18px 18px; display: grid; gap: 12px; }
+  .crm-table-toolbar-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .crm-table-filter-field { display: flex; flex-direction: column; gap: 6px; }
+  .crm-table-filter-field label { font-size: 12px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; color: #526987; }
+  .crm-table-filter-field input { width: 100%; border: 1px solid #dbe4f0; border-radius: 12px; padding: 10px 12px; background: #fff; color: #172033; }
+  .crm-table-filter-field input:focus { outline: 2px solid rgba(59, 130, 246, 0.18); border-color: #93c5fd; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Замовлення</h1>
+        <div class="crm-subtitle">Список клієнтських замовлень і поточних статусів.</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('orders_new') }}">Нове замовлення</a>
+      </div>
+    </div>
+
+    <div class="crm-table-toolbar">
+      <div class="crm-table-filter-field">
+        <label for="orders-table-search">Пошук по всіх колонках</label>
+        <input id="orders-table-search" type="search" placeholder="Наприклад: INV-1001, Тестова компанія" data-table-search-for="orders-table">
+      </div>
+      <div class="crm-table-toolbar-row">
+        <div class="crm-table-filter-field">
+          <label for="orders-filter-number">Номер</label>
+          <input id="orders-filter-number" type="search" placeholder="Фільтр по номеру" data-table-column-filter="orders-table" data-column-index="0">
+        </div>
+        <div class="crm-table-filter-field">
+          <label for="orders-filter-company">Компанія</label>
+          <input id="orders-filter-company" type="search" placeholder="Фільтр по компанії" data-table-column-filter="orders-table" data-column-index="1">
+        </div>
+        <div class="crm-table-filter-field">
+          <label for="orders-filter-amount">Сума</label>
+          <input id="orders-filter-amount" type="search" placeholder="Фільтр по сумі" data-table-column-filter="orders-table" data-column-index="2">
+        </div>
+        <div class="crm-table-filter-field">
+          <label for="orders-filter-status">Статус</label>
+          <input id="orders-filter-status" type="search" placeholder="Фільтр по статусу" data-table-column-filter="orders-table" data-column-index="3">
+        </div>
+        <div class="crm-table-filter-field">
+          <label for="orders-filter-date">Дата</label>
+          <input id="orders-filter-date" type="search" placeholder="Фільтр по даті" data-table-column-filter="orders-table" data-column-index="4">
+        </div>
+      </div>
+    </div>
+
+    <div class="crm-table-wrapper">
+      <table id="orders-table" class="crm-table">
+        <thead>
+          <tr><th>Номер</th><th>Компанія</th><th>Сума</th><th>Статус</th><th>Дата</th><th>Дії</th></tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td><strong>{{ order.order_number }}</strong></td>
+              <td>{{ order.company_name or '---' }}</td>
+              <td>{{ order.total_amount }} {{ order.currency }}</td>
+              <td>{{ order.status }}</td>
+              <td>{{ order.created_at }}</td>
+              <td><div class="crm-actions-cell"><a class="icon-button view" href="{{ url_for('orders_view', order_id=order.id) }}" title="Переглянути"><span class="icon-view" aria-hidden="true"></span><span class="visually-hidden">Переглянути</span></a></div></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6"><div class="crm-empty">Замовлень немає.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  function setupTableFiltering(tableId) {
+    const table = document.getElementById(tableId);
+    if (!table) {
+      return;
+    }
+
+    const rows = Array.from(table.querySelectorAll('tbody tr'));
+    const globalSearch = document.querySelector('[data-table-search-for="' + tableId + '"]');
+    const columnFilters = Array.from(document.querySelectorAll('[data-table-column-filter="' + tableId + '"]'));
+
+    function applyFilters() {
+      const searchValue = globalSearch ? globalSearch.value.trim().toLowerCase() : '';
+      const filterValues = columnFilters.map(function (field) {
+        return field.value.trim().toLowerCase();
+      });
+
+      rows.forEach(function (row) {
+        if (row.querySelector('td[colspan]')) {
+          row.style.display = '';
+          return;
+        }
+
+        const cells = Array.from(row.querySelectorAll('td:not(:last-child)'));
+        const matchesGlobal = !searchValue || cells.some(function (cell) {
+          return cell.textContent.toLowerCase().includes(searchValue);
+        });
+
+        const matchesColumns = filterValues.every(function (value, index) {
+          if (!value) {
+            return true;
+          }
+
+          const cell = cells[index];
+          return cell ? cell.textContent.toLowerCase().includes(value) : false;
+        });
+
+        row.style.display = matchesGlobal && matchesColumns ? '' : 'none';
+      });
+    }
+
+    if (globalSearch) {
+      globalSearch.addEventListener('input', applyFilters);
+    }
+
+    columnFilters.forEach(function (field) {
+      field.addEventListener('input', applyFilters);
+    });
+
+    applyFilters();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    setupTableFiltering('orders-table');
+  });
+})();
+</script>
+{% endblock %}

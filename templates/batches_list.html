@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Партії{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Партії</h1>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('products_list') }}">Каталог</a>
+      </div>
+    </div>
+
+    <div style="padding:18px;">
+      {% if batches %}
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr><th>Препарат</th><th>Серія</th><th>Виробництво</th><th>Expiry</th><th>Склад</th><th>Залишок</th></tr>
+          </thead>
+          <tbody>
+            {% for b in batches %}
+              <tr>
+                <td>{{ b.product_id }}</td>
+                <td>{{ b.lot_number }}</td>
+                <td>{{ b.manufacture_date or '-' }}</td>
+                <td>{{ b.expiry_date or '-' }}</td>
+                <td>{{ b.warehouse_name or '-' }}</td>
+                <td>{{ b.quantity_remaining }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div>Партій не знайдено.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

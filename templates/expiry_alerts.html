@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Оповіщення про терміни{% endblock %}
+
+{% block content %}
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Оповіщення про терміни</h1>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('pharma_dashboard') }}">Dashboard</a>
+        {% if role == 'admin' %}<a class="button" href="{{ url_for('pharma_alert_settings') }}">Налаштування</a>{% endif %}
+      </div>
+    </div>
+
+    <table class="table">
+      <thead>
+        <tr><th>Дата</th><th>Заголовок</th><th>Кількість</th><th>Прочитано</th><th></th></tr>
+      </thead>
+      <tbody id="alerts-table-body">
+        {% for a in alerts %}
+          <tr data-alert-id="{{ a.id }}">
+            <td>{{ a.created_at }}</td>
+            <td><pre style="white-space:pre-wrap">{{ a.title }}\n{{ a.body[:400] }}{% if a.body|length>400 %}...{% endif %}</pre></td>
+            <td>{{ a.item_count }}</td>
+            <td class="read-flag">{{ 'Так' if a.read_flag else 'Ні' }}</td>
+            <td>
+              {% if not a.read_flag %}
+                <button class="button mark-read-btn" data-id="{{ a.id }}">Позначити прочитаним</button>
+              {% else %}
+                &mdash;
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5">Оповіщень немає.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div id="alerts-pagination" style="padding:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"></div>
+    <div style="padding:12px">
+      <button class="button" id="mark-all-read">Позначити все прочитаним</button>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  function updateBadge(delta){
+    var badge = document.querySelector('.badge');
+    if(!badge) return;
+    try{
+      var val = parseInt(badge.textContent)||0;
+      val = Math.max(0, val + delta);
+      if(val<=0) badge.remove(); else badge.textContent = val;
+    }catch(e){}
+  }
+
+  document.querySelectorAll('.mark-read-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = this.getAttribute('data-id');
+      fetch('{{ url_for('pharma_alert_mark_read_json') }}', {
+        method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify({alert_id: id})
+      }).then(function(r){return r.json()}).then(function(j){
+        if(j && j.success){
+          var row = document.querySelector('tr[data-alert-id="'+id+'"]');
+          if(row){
+            var rf = row.querySelector('.read-flag'); if(rf) rf.textContent='Так';
+            var btn = row.querySelector('.mark-read-btn'); if(btn) btn.remove();
+            updateBadge(-1);
+          }
+        } else {
+          alert('Помилка: ' + (j && j.error ? j.error : 'невідомо'));
+        }
+      }).catch(function(err){ alert('Помилка мережі'); });
+    });
+  });
+
+  var markAll = document.getElementById('mark-all-read');
+  if(markAll){
+    markAll.addEventListener('click', function(){
+      fetch('{{ url_for('pharma_alert_mark_all_read_json') }}', {method:'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}}).then(function(r){return r.json()}).then(function(j){
+        if(j && j.success){
+          document.querySelectorAll('.read-flag').forEach(function(el){ el.textContent='Так'; });
+          document.querySelectorAll('.mark-read-btn').forEach(function(b){ b.remove(); });
+          var badge = document.querySelector('.badge'); if(badge) badge.remove();
+        } else {
+          alert('Помилка: ' + (j && j.error ? j.error : 'невідомо'));
+        }
+      }).catch(function(){ alert('Помилка мережі'); });
+    });
+  }
+
+  var pagination = document.getElementById('alerts-pagination');
+  if(pagination){
+    var currentPage = 1;
+    var pageSize = 20;
+    var totalItems = 0;
+
+    function renderRows(alerts){
+      var body = document.getElementById('alerts-table-body');
+      if(!body) return;
+      body.innerHTML = '';
+      if(!alerts || !alerts.length){
+        var emptyRow = document.createElement('tr');
+        emptyRow.innerHTML = '<td colspan="5">Оповіщень немає.</td>';
+        body.appendChild(emptyRow);
+        return;
+      }
+      alerts.forEach(function(a){
+        var row = document.createElement('tr');
+        row.setAttribute('data-alert-id', a.id);
+
+        var createdAt = document.createElement('td');
+        createdAt.textContent = a.created_at || '';
+        row.appendChild(createdAt);
+
+        var titleCell = document.createElement('td');
+        var pre = document.createElement('pre');
+        pre.style.whiteSpace = 'pre-wrap';
+        var bodyText = a.body || '';
+        if(bodyText.length > 400){
+          bodyText = bodyText.substring(0, 400) + '...';
+        }
+        pre.textContent = (a.title || '') + '\n' + bodyText;
+        titleCell.appendChild(pre);
+        row.appendChild(titleCell);
+
+        var countCell = document.createElement('td');
+        countCell.textContent = a.item_count != null ? a.item_count : 0;
+        row.appendChild(countCell);
+
+        var readCell = document.createElement('td');
+        readCell.className = 'read-flag';
+        readCell.textContent = a.read_flag ? 'Так' : 'Ні';
+        row.appendChild(readCell);
+
+        var actionCell = document.createElement('td');
+        if(!a.read_flag){
+          var btn = document.createElement('button');
+          btn.className = 'button mark-read-btn';
+          btn.setAttribute('data-id', a.id);
+          btn.textContent = 'Позначити прочитаним';
+          actionCell.appendChild(btn);
+        } else {
+          actionCell.innerHTML = '&mdash;';
+        }
+        row.appendChild(actionCell);
+
+        body.appendChild(row);
+      });
+      attachMarkButtons();
+    }
+
+    function renderPagination(){
+      var pages = Math.ceil(totalItems / pageSize) || 1;
+      var html = '';
+      html += '<button class="button" id="prev-page" '+(currentPage <= 1 ? 'disabled' : '')+'>Попередня</button>';
+      html += '<span>Сторінка '+currentPage+' з '+pages+'</span>';
+      html += '<button class="button" id="next-page" '+(currentPage >= pages ? 'disabled' : '')+'>Наступна</button>';
+      pagination.innerHTML = html;
+      var prev = document.getElementById('prev-page');
+      var next = document.getElementById('next-page');
+      if(prev) prev.addEventListener('click', function(){ if(currentPage>1){ currentPage--; loadPage(); }});
+      if(next) next.addEventListener('click', function(){ if(currentPage<pages){ currentPage++; loadPage(); }});
+    }
+
+    function attachMarkButtons(){
+      document.querySelectorAll('.mark-read-btn').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var id = this.getAttribute('data-id');
+          fetch('{{ url_for('pharma_alert_mark_read_json') }}', {
+            method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify({alert_id: id})
+          }).then(function(r){return r.json()}).then(function(j){
+            if(j && j.success){
+              var row = document.querySelector('tr[data-alert-id="'+id+'"]');
+              if(row){
+                var rf = row.querySelector('.read-flag'); if(rf) rf.textContent='Так';
+                var btn = row.querySelector('.mark-read-btn'); if(btn) btn.remove();
+                updateBadge(-1);
+              }
+            } else {
+              alert('Помилка: ' + (j && j.error ? j.error : 'невідомо'));
+            }
+          }).catch(function(){ alert('Помилка мережі'); });
+        });
+      });
+    }
+
+    function loadPage(){
+      fetch('{{ url_for('pharma_alerts_json') }}?page='+currentPage+'&page_size='+pageSize)
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if(j && j.success){
+            totalItems = j.total || 0;
+            renderRows(j.alerts);
+            renderPagination();
+          } else {
+            alert('Помилка завантаження сторінки: ' + (j && j.error ? j.error : 'невідомо'));
+          }
+        }).catch(function(){ alert('Помилка мережі при завантаженні оповіщень'); });
+    }
+
+    loadPage();
+  }
+});
+</script>
+{% endblock %}

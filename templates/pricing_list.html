@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Прайси{% endblock %}
+
+{% block content %}
+
+<style>
+  .crm-page .card { width: min(100%, var(--crm-page-max)); margin: 0 auto; overflow: hidden; }
+  .crm-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .crm-title-group { min-width: 240px; flex: 1 1 360px; }
+  .crm-subtitle { color: #64748b; margin-top: 6px; line-height: 1.5; }
+  .crm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .crm-actions .button, .crm-table .button, .compact-button { width: auto !important; min-width: 0 !important; padding: 10px 16px !important; white-space: nowrap; }
+  .crm-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #dbe4f0; border-radius: 22px; }
+  .crm-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .crm-table th { text-align: left; padding: 18px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #526987; background: #f8fafc; }
+  .crm-table td { padding: 18px 16px; border-top: 1px solid #e8eef7; vertical-align: middle; color: #172033; }
+  .crm-actions-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .crm-empty { padding: 28px; text-align: center; color: #64748b; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .detail-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; }
+  .detail-box p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .form-row-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; }
+  .section-title { margin: 24px 0 12px; font-size: 20px; }
+  .two-column-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; }
+  @media (max-width: 900px) { .two-column-layout { grid-template-columns: 1fr; } .crm-actions { justify-content: flex-start; } }
+</style>
+<div class="page crm-page">
+  <div class="card">
+    <div class="crm-topbar">
+      <div class="crm-title-group">
+        <h1 class="crm-title">Прайси</h1>
+        <div class="crm-subtitle">Керування прайс-листами та імпорт/експорт товарних цін.</div>
+      </div>
+      <div class="crm-actions">
+        <a class="button" href="{{ url_for('pricing_create') }}">Новий прайс</a>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="crm-table-wrapper">
+      <table class="crm-table">
+        <thead>
+          <tr>
+            <th>Назва</th>
+            <th>Тип</th>
+            <th>Термін дії</th>
+            <th>Створено</th>
+            <th>Позицій</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for price_list in price_lists %}
+            <tr>
+              <td>{{ price_list.name }}</td>
+              <td>{{ price_list.type or '—' }}</td>
+              <td>{{ price_list.valid_from or '—' }}{% if price_list.valid_from and price_list.valid_to %} — {% endif %}{{ price_list.valid_to or '' }}</td>
+              <td>{{ price_list.created_at }}</td>
+              <td>{{ price_list.item_count }}</td>
+              <td>
+                <div class="crm-actions">
+                  <div class="crm-actions-cell"><a class="icon-button view" href="{{ url_for('pricing_view', price_list_id=price_list.id) }}" title="Переглянути"><span class="icon-view" aria-hidden="true"></span><span class="visually-hidden">Переглянути</span></a>
+                <a class="icon-button edit" href="{{ url_for('pricing_edit', price_list_id=price_list.id) }}" title="Редагувати"><span class="icon-edit" aria-hidden="true"></span><span class="visually-hidden">Редагувати</span></a></div>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6"><div class="crm-empty">Прайсів поки немає.</div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
